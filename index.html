@@ -614,7 +614,7 @@ function taskOverview(t){
  return `<div class="grid g21">
   <div class="card"><div class="card-h"><h3>任务概况</h3></div><div class="card-b">
    <div class="kv"><div class="k">任务目标</div><div>${esc(t.goal)}</div>
-    <div class="k">执行通道</div><div>${t.executionChannel==='api'?'API 执行（按需启用）':(t.executionChannel==='workspace'?'项目目录交接（由用户分派外部 AI）':'尚未指定')}</div>
+    <div class="k">执行通道</div><div>${t.executionChannel==='api'?'API 执行（系统按需启用）':(t.executionChannel==='workspace'?'项目目录交接（系统默认）':'由执行环境决定')}</div>
     <div class="k">认领状态</div><div>${tag((ST[t.status]||['未知','t-plain'])[0],(ST[t.status]||[])[1])}${t.assignee?' · '+esc(t.assignee):' · 尚未认领'}</div><div class="k">认领时间</div><div>${esc(t.claimedAt||'—')}</div><div class="k">执行方</div><div>${esc(t.assignee||t.owner||'待认领')}</div>
     <div class="k">执行方式</div><div>${t.status==='unassigned'?'尚未分派；当前不会自动启动':(t.mode==='flow'?`指定工作流 ${esc(t.workflow)} · 重点透明展示`:'按任务要求执行')}</div>
     <div class="k">负责人 / 角色</div><div>${esc(t.owner)}${t.roles.length?' · '+t.roles.map(r=>`<span class="link" data-act="openRole" data-id="${r}">${esc(findRole(r)?.name||r)}</span>`).join('、'):''}</div>
@@ -1034,11 +1034,7 @@ function renderModal(){
    <div class="notice warn">公开 Demo 只模拟认领状态。真实系统需要由调度 Runner 扫描任务并调用原子认领接口，成功后记录认领人和时间。</div>`;
   foot=`<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="createTask">创建任务</button>`;
  }
- if(m.type==='assignTask'){
-  const t=findTask(m.id);
-  body='<div class="notice info">这里只记录你选择的执行方，不会在 Demo 中真的启动外部 AI 或调用 API。</div><div class="field"><label>执行方</label><select id="asTarget"><option '+(t.executionChannel!=='api'?'selected':'')+'>豆包工作（项目目录交接）</option><option>其他外部 AI（项目目录交接）</option><option '+(t.executionChannel==='api'?'selected':'')+'>API 执行通道（按需启用）</option></select></div><div class="field"><label>项目目录 / 工作位置（可选）</label><input id="asPath" placeholder="例如：AI Organization OS 项目目录"></div><div class="field"><label>交接说明（可选）</label><textarea id="asNote" placeholder="读取任务说明，按要求修改项目文件，完成后提交变更与执行回报"></textarea></div>';
-  foot='<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="confirmAssign" data-id="'+t.id+'">确认分派</button>';
- }
+
  if(m.type==='newSug'){
   body=`<div class="field"><label>发现的问题</label><textarea id="nsPro">${esc(m.pro||'')}</textarea></div>
    <div class="field"><label>建议修改什么</label><textarea id="nsChg">${esc(m.chg||'')}</textarea></div>
@@ -1223,7 +1219,7 @@ document.addEventListener('click',e=>{
   case 'goAssetEdit':S.view='assets';S.assetId=id;S.assetTab='content';S.editMode=true;S.diffMode=false;S.editDraft=findAsset(id).content;render();break;
   case 'sugAct':{const s=findSug(id);s.state=el.dataset.r;render();break;}
   case 'decide':{const d=S.decisions.find(x=>x.id===id),yes=el.dataset.i==='0';d.state=yes?'已确认':'已拒绝';d.result=yes?('按 AI 建议执行：'+d.advice):'用户拒绝，按原约束维持';S.history.unshift({...d});S.decisions=S.decisions.filter(x=>x.id!==id);render();break;}
-  case 'newTask':S.modal={type:'newTask',title:'新建任务 · 进入待分配队列'};renderModal();break;
+  case 'newTask':S.modal={type:'newTask',title:'新建任务 · 创建后自动进入待认领'};renderModal();break;
   case 'createTask':{const txt=$('#ntText').value.trim();if(!txt)return;
    const project=$('#ntProject')?$('#ntProject').value:'';
    const id='TASK-NEW-'+String(Date.now()).slice(-6);
@@ -1235,8 +1231,7 @@ document.addEventListener('click',e=>{
   case 'startReviewTask':{const rid='TASK-REVIEW-'+String(Date.now()).slice(-5);S.tasks.unshift({id:rid,name:'每周组织运行复盘',kind:'独立任务',project:'AI Organization OS',status:'unassigned',prog:0,owner:'待分配',assignee:'',executionChannel:'workspace',roles:['ROLE-IMPROVE-001'],mode:'manual',workflow:null,goal:'复盘近期任务、测评结果、运行异常和用户反馈，形成有证据的改进建议；不得直接修改正式资产。',updated:'刚刚',children:[],parent:null,units:[],usages:[],report:'待分派给组织改进分析师执行。',adjust:'无',deliver:[],testNote:'建议由 Owner 审核改进建议；实施后交独立测试角色验证'});S.view='tasks';S.taskId=rid;S.taskTab='plan';render();break;}
   case 'claimTask':{const t=findTask(id);if(!t)break;const g=(t.goal||t.name||'').toLowerCase();let who='开发工程师（ROLE-DEV-001）',why='按任务目标匹配开发与实现能力';if(/研究|资料|竞品|行业|分析|广告口径/.test(g)){who='研究角色（ROLE-RES-001）';why='按研究、资料检索与分析能力匹配';}else if(/测试|验收|回归/.test(g)){who='独立测试角色（ROLE-TEST-001）';why='按独立测试与验收职责匹配';}else if(/内容|小红书|文章|视频|文案/.test(g)){who='内容生产角色（待接入正式 Role）';why='按内容生产职责匹配，需先登记正式角色资产';}t.status='claimed';t.assignee=who;t.owner=who;t.claimedAt='刚刚（Demo 模拟）';t.claimReason=why;t.updated='刚刚';t.report='任务已由 '+who+' 认领（Demo 模拟），等待执行角色生成计划。';S.toast='已模拟认领：'+who+'；真实系统需由 Agent Runner 写入认领事件。';render();break;}
   case 'decomposeTask':{const t=findTask(id);if(!t)break;if(t.children&&t.children.length){S.toast='该主任务已经有子任务，无需重复拆解。';render();break;}const base=id+'-';const specs=[['技术方案与模块边界','CTO / 技术负责人','明确技术方案、模块边界、接口与依赖'],['模块实现与集成','开发工程师（待认领）','按 CTO 确认的技术方案实施并集成'],['独立测试与验收','独立测试角色（待认领）','按验收标准独立测试并提交证据']];const ids=specs.map((x,i)=>base+String.fromCharCode(65+i));specs.forEach((x,i)=>S.tasks.unshift({id:ids[i],name:x[0],kind:'子任务',project:t.project,status:'unassigned',prog:0,owner:'待认领',assignee:'',claimedAt:'',claimReason:'等待任务协调者匹配角色',roles:[],mode:'manual',workflow:null,goal:x[2]+'。来源主任务：'+t.name,updated:'刚刚（Demo 模拟）',children:[],parent:t.id,units:[],usages:[],report:'由 CTO 技术拆解产生，等待认领。',adjust:'依赖顺序由 CTO 在正式执行计划中确认',deliver:[],testNote:'测试角色独立验收'}));t.kind='父任务';t.children=ids;t.decomposedBy='CTO / 技术负责人';t.decomposedAt='刚刚（Demo 模拟）';t.status='running';t.prog=0;t.report='CTO 已完成初步技术拆解（Demo 模拟），生成 3 个子任务，均进入待认领队列。';S.toast='已模拟 CTO 拆解，生成 3 个待认领子任务。';S.taskId=t.id;S.taskTab='overview';render();break;}
-  case 'assignTask':S.modal={type:'assignTask',id,title:'分派任务 · '+id};renderModal();break;
-  case 'confirmAssign':{const t=findTask(id),target=$('#asTarget').value,path=$('#asPath').value.trim(),note=$('#asNote').value.trim();t.assignee=target;t.owner=target;t.executionPath=path;t.assignmentNote=note;t.executionChannel=target.includes('API')?'api':'workspace';t.status='assigned';t.updated='刚刚';t.report='已由用户分派给 '+target+'；等待执行方接手并回报。';S.modal=null;S.toast='已记录分派对象。Demo 不会实际启动外部 AI 或 API 调用。';render();break;}
+
   case 'closeModal':S.modal=null;renderModal();break;
   case 'demoToggle':if(S.demo.on)stopDemo();else startDemo();break;
   case 'demoPrev':gotoDemo(S.demo.i-1);break;
