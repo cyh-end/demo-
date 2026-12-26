@@ -205,7 +205,6 @@ tbody tr:hover{background:#fafbff}
 .mini-stat b{color:var(--text);font-size:13px}
 .badge-real{background:var(--green-soft);color:var(--green);border:1px solid #b8ecd2;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:650}
 .badge-norm{background:var(--orange-soft);color:var(--orange);border:1px solid #ffe0ad;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:650}
-.quick-mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:150;display:flex;justify-content:flex-end}.quick-drawer{width:min(520px,92vw);height:100%;background:var(--surface);box-shadow:-12px 0 36px rgba(20,35,65,.18);display:flex;flex-direction:column}.quick-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.quick-head strong{font-size:15px;flex:1}.quick-body{padding:18px 20px;overflow:auto;flex:1}.quick-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}.quick-kv{display:grid;grid-template-columns:100px 1fr;gap:9px 12px;font-size:12px}.quick-kv .k{color:var(--text-3)}
 @media(max-width:1100px){.g5,.g4{grid-template-columns:repeat(2,1fr)}.g21,.g12,.g3{grid-template-columns:1fr}.parallel-wrap{grid-template-columns:1fr}}
 </style>
 </head>
@@ -507,7 +506,7 @@ function initialState(){
            ['9d4c015','WF-COLLAB-001','V1.3 → V1.4','明确需求澄清前置','演示管理员']]
   },
   skillView:false, skillFilter:'全部', skillSearch:'', skillTab:'info',
-  migrateTab:'list', migrateFilter:'全部', toast:'',
+  toast:'',
   migrations:[
    {id:'MIG-001',path:'豆包工作/Skills/开篇优化/SKILL.md',name:'历史开篇优化方法',src:'原有专门存放 Skill 的文件夹',result:'识别为 Skill · V1.0',dup:'否',ref:'否',target:'组织资产/Skill/SKL-008',state:'已迁移',note:'保留原始路径与历史版本'},
    {id:'MIG-002',path:'豆包工作/任务记录/行业研究助手.md',name:'行业资料检索与核验',src:'豆包工作目录',result:'识别为 Skill · V1.3',dup:'疑似重复（与 SKL-002）',ref:'是 · WF-RESEARCH-001',target:'组织资产/Skill/SKL-002',state:'冲突待处理',note:'同名不同内容，不覆盖，需人工判断'},
@@ -741,7 +740,6 @@ function renderGovernance(){
 const ATYPES=[['all','全部资产'],['Role','组织与角色'],['Standard','公共规范'],['Task','任务模板'],['Workflow','工作流'],['Component','05 能力组件'],['Knowledge','知识资产'],['Model','模型配置'],['Test','测试与评估']];
 const ANAME={Role:'组织与角色',Standard:'公共规范',Task:'任务模板',Workflow:'工作流',Component:'Component',Skill:'Skill',Knowledge:'知识资产',Model:'模型配置',Test:'测试与评估'};
 const SKILL_FILTERS=['全部'];
-const MIG_STATES=['全部','待盘点','已识别','待确认','待迁移','已迁移','冲突待处理','已验证','已归档'];
 function assetStats(a){
  const rows=S.usages.filter(u=>u.asset===a.id);
  return {total:rows.reduce((s,r)=>s+r.cnt,0),verified:rows.filter(r=>r.evl==='verified').reduce((s,r)=>s+r.cnt,0),
@@ -750,39 +748,22 @@ function assetStats(a){
   tasks:new Set(rows.map(r=>r.task)).size, last:rows[0]?.time||'—', rows};
 }
 function renderAssets(){
- if(S.assetType==='Component'&&S.skillView&&!S.assetId) return renderSkillList();
- if(S.assetId){const a=findAsset(S.assetId);return a&&a.type==='Skill'?renderSkillDetail(a):renderAssetDetail(a);}
- {
-  const list=S.assets.filter(a=>S.assetType==='all'||a.type===S.assetType);
-  const cnt=k=>k==='all'?S.assets.length:k==='Component'?S.assets.filter(a=>a.type==='Component'||a.type==='Skill').length:S.assets.filter(a=>a.type===k).length;
-  return `<div class="sec-title">组织资产库</div><div class="sec-desc">按资产类型分类；资产内容以原文为中心，调用统计是辅助信息。所有资产内容均为公开 Demo 示意数据，不含本机真实规则原文。</div>
-  ${S.toast?`<div class="notice ok">${esc(S.toast)}</div>`:''}
-  <div class="grid g3" style="margin-bottom:14px">
-   ${statCard('正常使用',S.assets.filter(a=>a.status==='正常使用').length,'已启用正式资产','✓','s-green')}
-   ${statCard('待审核修改',S.assets.filter(a=>a.status==='待审核修改').length,'有改进建议待处理','!','s-orange')}
-   ${statCard('示意资产',S.assets.filter(a=>!a.sim).length,'公开版不含本机真实规则原文','▣','s-blue')}
-  </div>
-  <div class="card"><div class="card-h" style="flex-wrap:wrap"><h3>资产分类</h3><span class="sub">按实际资产对象呈现，不把管理目录硬当可调用资产</span></div>
-   <div style="padding:12px 16px;display:flex;gap:6px;flex-wrap:wrap">${ATYPES.map(([k,n])=>`<button class="btn btn-sm ${S.assetType===k?'btn-primary':''}" data-act="assetType" data-k="${k}">${n} <span style="opacity:.7">${cnt(k)}</span></button>`).join('')}</div>
-   ${S.assetType==='Component'?`<div class="card-b" style="border-top:1px solid var(--line-2);background:var(--surface-2)">
-    <div class="task-top"><b>05 能力组件 · 同级二级分类</b><span class="muted" style="font-size:11px">Component 与 Skill 同级；Skill 不是 Workflow 的子菜单，也不新增一级导航</span></div>
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-     <button class="btn btn-sm ${!S.skillView?'btn-primary':''}" data-act="assetType" data-k="Component">Component · 具体可复用能力模块（${S.assets.filter(a=>a.type==='Component').length}）</button>
-     <button class="btn btn-sm ${S.skillView?'btn-primary':''}" data-act="assetType" data-k="Skill">Skill · 完整任务执行方法（${S.assets.filter(a=>a.type==='Skill').length}）</button>
-    </div>
-    <div style="margin-top:10px"><table><thead><tr><th style="width:110px">类型</th><th style="width:280px">定义</th><th>主要用途</th></tr></thead><tbody>
-     <tr><td>${tag('Component','t-flow')}</td><td>具体、可复用的能力模块</td><td>提供某项具体能力（如检索、校验）</td></tr>
-     <tr><td>${tag('Skill','t-project')}</td><td>相对完整、可复用的任务执行方法</td><td>规定如何完成某类工作（含输入、方法、输出、限制）</td></tr>
-     <tr><td>${tag('Workflow','t-solo')}</td><td>组织工作与角色协作的流程</td><td>规定工作如何组织和衔接</td></tr>
-    </tbody></table></div>
-    <div class="notice info" style="margin-bottom:0">允许 Workflow 直接用 Component、调用 Skill；Skill 独立执行、使用多个 Component 或不依赖 Component。关系示意：Workflow → Skill A → Component 1 / 2；Workflow → Skill B。</div>
-   </div>`:''}
-   <table><thead><tr><th style="width:130px">资产编号</th><th style="width:220px">名称</th><th style="width:120px">类型 / 版本</th><th style="width:110px">状态</th><th>来源说明</th><th style="width:100px">操作</th></tr></thead><tbody>
-   ${list.map(a=>`<tr><td class="mono">${a.id}</td><td style="font-weight:600">${esc(a.name)}</td><td>${tag(ANAME[a.type],'t-plain')} <span class="mono">${a.ver}</span></td><td>${tag(a.status,a.status==='正常使用'||a.status==='正式'?'t-done':'t-wait')}</td><td class="muted">${a.real?'<span class="badge-real">真实文件</span> ':(a.sim?'<span class="pill orange">Demo 模拟</span> ':'<span class="pill">示意</span> ')}${esc(a.note||a.func||'Demo 模拟数据')}</td><td><span class="link" data-act="openAsset" data-id="${a.id}">查看详情 →</span></td></tr>`).join('')}
-   </tbody></table></div>
-  <div class="notice info">本公开 Demo 全部为示意内容或 Demo 模拟数据，不含本机 公开演示规则目录 真实规则原文；Git Commit ID 为模拟状态，不伪装成真实提交。</div>`;
- }
+ if(S.assetId){const a=findAsset(S.assetId);return a?renderAssetDetail(a):'<div class="empty">未找到该资产</div>';}
+ const capability=S.assetType==='Component', selected=capability?(S.skillView?'Skill':'Component'):S.assetType;
+ const list=S.assets.filter(a=>selected==='all'||a.type===selected);
+ const cnt=k=>k==='all'?S.assets.length:S.assets.filter(a=>a.type===k).length;
+ const healthy=a=>['正常使用','正式','启用'].includes(a.status);
+ return `<div class="sec-title">组织资产库</div><div class="sec-desc">按资产类型查看和管理组织资产。Component 是可复用能力模块，Skill 是完整任务执行方法；Workflow 作为独立工作流资产管理。</div>
+ ${S.toast?`<div class="notice ok">${esc(S.toast)}</div>`:''}
+ <div class="grid g3" style="margin-bottom:14px">${statCard('正常使用',S.assets.filter(healthy).length,'当前正常或正式状态的资产','✓','s-green')}${statCard('待审核修改',S.assets.filter(a=>a.status==='待审核修改'||a.status==='待审核').length,'需要人工审核的资产','!','s-orange')}${statCard('资产总数',S.assets.length,'按资产对象统计','▣','s-blue')}</div>
+ <div class="card"><div class="card-h" style="flex-wrap:wrap"><h3>资产分类</h3><span class="sub">选择一种资产类型查看对应清单</span></div>
+ <div style="padding:12px 16px;display:flex;gap:6px;flex-wrap:wrap">${ATYPES.map(([k,n])=>`<button class="btn btn-sm ${S.assetType===k?'btn-primary':''}" data-act="assetType" data-k="${k}">${n} <span style="opacity:.7">${cnt(k)}</span></button>`).join('')}</div>
+ ${capability?`<div class="card-b" style="border-top:1px solid var(--line-2)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn btn-sm ${!S.skillView?'btn-primary':''}" data-act="assetType" data-k="Component">Component <span class="muted">· ${cnt('Component')}</span></button><button class="btn btn-sm ${S.skillView?'btn-primary':''}" data-act="assetType" data-k="Skill">Skill <span class="muted">· ${cnt('Skill')}</span></button><span class="sub">两类资产并列查看；Workflow 在独立分类中管理。</span><span class="sp"></span><button class="btn btn-sm btn-primary" data-act="newSkill" ${S.skillView?'':'style="display:none"'}>＋ 创建 Skill</button></div></div>`:''}
+ <div class="card-b"><table><thead><tr><th style="width:240px">名称</th><th>功能说明</th><th style="width:150px">版本 / 状态</th><th style="width:120px">操作</th></tr></thead><tbody>
+ ${list.length?list.map(a=>`<tr><td style="font-weight:600">${esc(a.name)}</td><td>${esc(a.func||a.note||'—')}${a.scene?`<div class="row-s">${esc(a.scene)}</div>`:''}</td><td><span class="mono">${esc(a.ver||'—')}</span><div style="margin-top:4px">${tag(a.status,healthy(a)?'t-done':'t-wait')}</div></td><td><span class="link" data-act="openAsset" data-id="${a.id}">查看详情 →</span></td></tr>`).join(''):`<tr><td colspan="4" class="empty">当前分类暂无资产</td></tr>`}
+ </tbody></table></div></div><div class="notice info">公开 Demo 使用合成示例数据。列表统一展示名称、功能说明、版本和状态，不再展示来源路径、组织/项目范围或最近调用等字段。</div>`;
 }
+
 function renderAssetDetail(a){
  const st=assetStats(a), tabs=[['content','资产内容'],['usage','使用统计'],['versions','版本记录']];
  const sug=S.suggestions.filter(s=>s.asset===a.id&&s.state==='待审核');
@@ -793,7 +774,7 @@ function renderAssetDetail(a){
  <div style="margin-top:14px">${({content:()=>assetContent(a,sug),usage:()=>assetUsage(a,st),versions:()=>assetVersions(a)})[S.assetTab]()}</div>`;
 }
 function assetContent(a,sug){
- const head=`<div class="stepper"><span>1 选择修改方式</span><span>2 形成修改版本（不覆盖正式版）</span><span>3 查看差异</span><span>4 确认修改</span><span>5 Git 版本提交</span><span>6 同步资产状态</span></div>`;
+ const head=`<div class="stepper"><span>1 选择修改方式</span><span>2 形成修改草稿</span><span>3 查看差异</span><span>4 确认修改</span><span>5 记录新版本</span></div>`;
  let body='';
  if(S.editMode){
   body=`<div class="card"><div class="card-h"><h3>人工直接编辑</h3><span class="sub">修改先进入草稿，不直接覆盖正式版本</span></div><div class="card-b">
@@ -841,49 +822,8 @@ function assetVersions(a){
 
 /* ============ Skill 资产 · 05 能力组件下与 Component 同级的独立类型 ============ */
 const SKILL_CLS=s=>s==='正式'?'t-done':(s==='待审核'?'t-wait':(s==='已归档'||s==='已停用'?'t-plain':'t-flow'));
-function renderSkillList(){
- const q=(S.skillSearch||'').toLowerCase();
- const all=S.assets.filter(a=>a.type==='Skill');
- const list=all.filter(a=>S.skillFilter==='全部'||a.status===S.skillFilter)
-  .filter(a=>!q||[a.id,a.name,a.func,a.scene,a.source,a.scope].join(' ').toLowerCase().includes(q));
- return `<div style="margin-bottom:10px"><button class="btn btn-sm" data-act="assetType" data-k="Component">← 05 能力组件</button></div>
- <div class="sec-title">Skill 资产列表</div><div class="sec-desc">05 能力组件 → Skill（与 Component 同级，不是 Workflow 子菜单）。以下全部为 Demo 模拟数据，不扫描真实目录。</div>
- ${S.toast?`<div class="notice ok">${esc(S.toast)}</div>`:''}
- <div class="card"><div class="tabs">
-  <button class="tab ${S.migrateTab==='list'?'active':''}" data-act="migrateTab" data-k="list">Skill 列表 <span class="cnt">${all.length}</span></button>
-  <button class="tab ${S.migrateTab==='migrate'?'active':''}" data-act="migrateTab" data-k="migrate">历史 Skill 迁移管理 <span class="cnt">${S.migrations.length}</span></button>
-  <span style="flex:1"></span><button class="btn btn-sm btn-primary" style="margin:6px 0" data-act="newSkill">＋ 创建 Skill</button>
- </div>
- ${S.migrateTab==='migrate'?renderMigration():skillListBody(list)}</div>`;
-}
-function skillListBody(list){
- return `<div class="card-b">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-   <input id="skillSearch" placeholder="搜索 Skill 名称 / ID / 功能 / 场景" value="${esc(S.skillSearch)}" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:260px">
-   <div class="pills">${SKILL_FILTERS.map(f=>`<button class="btn btn-sm ${S.skillFilter===f?'btn-primary':''}" data-act="skillFilter" data-k="${f}">${f}</button>`).join('')}</div>
-  </div>
-  <table><thead><tr><th style="width:170px">名称 / ID</th><th>功能说明 / 适用场景</th><th style="width:120px">来源 / 范围</th><th style="width:130px">版本 / 状态</th><th style="width:120px">最近修改 / 调用</th><th style="width:80px">调用</th><th style="width:150px">操作</th></tr></thead><tbody>
-  ${list.length?list.map(a=>`<tr><td style="font-weight:600">${esc(a.name)}<div class="mono">${a.id}</div></td>
-   <td>${esc(a.func)}<div class="row-s">场景：${esc(a.scene)}</div></td>
-   <td>${esc(a.source)}<div class="row-s">${esc(a.scope)}</div></td>
-   <td><span class="mono">${a.ver}</span> ${tag(a.status,SKILL_CLS(a.status))}${a.status==='待审核'?`<div class="row-s"><span class="link" data-act="skillReviewEntry" data-id="${a.id}">去审核 →</span></div>`:''}</td>
-   <td class="muted">${a.updated}<div class="row-s">调用 ${a.lastCall}</div></td>
-   <td><b>${a.calls}</b> 次<div class="row-s">${a.tasks} 个任务</div></td>
-   <td><span class="link" data-act="openAsset" data-id="${a.id}">详情</span> · <span class="link" data-act="skillEdit" data-id="${a.id}">编辑</span><br><span class="link" data-act="skillSug" data-id="${a.id}">提交修改建议</span></td></tr>`).join(''):'<tr><td colspan="7" class="empty">没有符合条件的 Skill</td></tr>'}
-  </tbody></table>
-  <div class="notice warn">全部为 Demo 模拟数据；调用次数与使用任务数分开统计（同一任务多次调用时，调用次数大于使用任务数）。未接入真实运行日志。</div>
- </div>`;
-}
-function renderSkillDetail(a){
- const tabs=[['info','A 基本信息'],['content','B Skill 完整内容'],['relations','C 关联关系'],['stats','D 使用统计'],['versions','E 版本记录']];
- return `<div style="margin-bottom:10px"><button class="btn btn-sm" data-act="backSkillList">← Skill 列表</button></div>
- ${S.toast?`<div class="notice ok">${esc(S.toast)}</div>`:''}
- <div class="card"><div class="card-h"><h3>${esc(a.name)}</h3><span class="mono">${a.id}</span><span class="mono">${a.ver}</span>${tag(a.status,SKILL_CLS(a.status))}<span class="pill orange">Demo 模拟</span><span class="sp"></span>
-  ${a.status==='待审核'?`<button class="btn btn-sm btn-primary" data-act="skillReviewEntry" data-id="${a.id}">审核</button>`:''}
-  <button class="btn btn-sm" data-act="skillAiDraft" data-id="${a.id}">提交 AI 修改草稿</button>
- </div><div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${S.skillTab===k?'active':''}" data-act="skillTab" data-k="${k}">${n}</button>`).join('')}</div></div>
- <div style="margin-top:14px">${({info:()=>skillInfo(a),content:()=>skillContent(a),relations:()=>skillRelations(a),stats:()=>skillStats(a),versions:()=>skillVersions(a)})[S.skillTab]()}</div>`;
-}
+/* Component 与 Skill 共用同一资产列表和详情页，不再使用独立的 Skill 页面。 */
+
 function skillInfo(a){
  return `<div class="grid g21"><div class="card"><div class="card-h"><h3>基本信息</h3><span class="sub">Demo 模拟数据</span></div><div class="card-b"><div class="kv">
   <div class="k">Skill 名称</div><div><b>${esc(a.name)}</b></div>
@@ -966,24 +906,7 @@ function skillVersions(a){
  ${(a.versions||[]).map(v=>`<tr><td class="mono">${v.ver}</td><td class="muted">${v.time}</td><td>${esc(v.who)}</td><td>${esc(v.why)}<div class="row-s">${esc(v.summary)}</div></td><td class="mono">${esc(v.task)}</td><td class="mono">${esc(v.commit)} <span class="pill orange">模拟</span></td><td><span class="link" data-act="skillViewVer" data-id="${a.id}" data-ver="${v.ver}">查看版本</span> · <span class="link" data-act="skillDiffVer" data-id="${a.id}" data-ver="${v.ver}">对比差异</span> · <span class="link" data-act="skillRestore" data-id="${a.id}" data-ver="${v.ver}">恢复</span></td></tr>`).join('')}
  </tbody></table><div class="card-b"><div class="notice info">人工编辑与 AI 修改草稿都走同一套版本流程：草稿 → 差异 → 用户批准 → 版本更新 → Git 提交记录（Demo 模拟）。支持查看历史版本、对比任意两版本、恢复到历史版本。</div></div></div>`;
 }
-function renderMigration(){
- const list=S.migrations.filter(m=>S.migrateFilter==='全部'||m.state===S.migrateFilter);
- return `<div class="card-b">
-  <div class="notice warn"><b>Demo 模拟数据，不扫描或迁移真实目录</b>：本视图只展示历史 Skill 统一纳入组织资产管理的机制与流程，不会读取豆包工作目录，也不会移动或删除本机文件。</div>
-  <div class="grid g4" style="margin-bottom:14px">
-   ${[['原有专门存放 Skill 的文件夹','2 条'],['豆包工作目录','2 条'],['历史项目目录','3 条'],['当前组织资产目录','1 条']].map(x=>`<div class="unit" style="margin:0"><div class="unit-head"><b>${x[0]}</b></div><div class="unit-meta">${x[1]} 模拟记录</div></div>`).join('')}
-  </div>
-  <div style="font-weight:650;margin-bottom:7px">迁移规则</div>
-  <div class="pills" style="margin-bottom:14px">${['不覆盖同名但内容不同的文件','不擅自删除历史文件','保留原始路径和来源','重复文件需人工或 AI 判断','迁移后检查原有引用关系','未确认文件进入待审核区'].map(x=>`<span class="pill blue">${x}</span>`).join('')}</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${MIG_STATES.map(f=>`<button class="btn btn-sm ${S.migrateFilter===f?'btn-primary':''}" data-act="migrateFilter" data-k="${f}">${f}</button>`).join('')}</div>
-  <table><thead><tr><th>原始文件路径</th><th style="width:130px">来源目录</th><th style="width:150px">识别结果</th><th style="width:140px">是否重复 / 引用</th><th style="width:150px">目标目录</th><th style="width:120px">当前状态</th><th style="width:150px">操作</th></tr></thead><tbody>
-  ${list.map(m=>`<tr><td style="font-weight:600">${esc(m.path)}<div class="row-s">${esc(m.name)}</div><div class="row-s muted">${esc(m.note)}</div></td>
-   <td>${esc(m.src)}</td><td>${esc(m.result)}</td><td>重复：${esc(m.dup)}<div class="row-s">引用：${esc(m.ref)}</div></td><td class="mono">${esc(m.target)}</td>
-   <td>${tag(m.state,m.state==='冲突待处理'?'t-block':(m.state==='已迁移'||m.state==='已验证'?'t-done':'t-wait'))}</td>
-   <td>${m.state==='冲突待处理'?`<button class="btn btn-sm btn-primary" data-act="migrateAct" data-id="${m.id}" data-r="待确认">人工判定</button>`:m.state==='待迁移'?`<button class="btn btn-sm btn-primary" data-act="migrateAct" data-id="${m.id}" data-r="已迁移">模拟迁移</button>`:m.state==='已迁移'?`<button class="btn btn-sm" data-act="migrateAct" data-id="${m.id}" data-r="已验证">检查引用</button>`:`<button class="btn btn-sm" data-act="migrateAct" data-id="${m.id}" data-r="已归档">归档登记</button>`}</td></tr>`).join('')}
-  </tbody></table>
- </div>`;
-}
+/* 历史 Skill 迁移管理已结束，不再提供独立管理页面。 */
 
 /* ============ 视图 5：改进建议 ============ */
 function renderSuggestions(){
@@ -1137,7 +1060,7 @@ const DEMO=[
  {v:'suggestions',desc:'<b>改进建议</b>：AI 从 TASK-025 提出优化 Workflow，关联目标资产与修改版本（交互 9）。',run(){S.view='suggestions';S.sugId='SUG-001';S.sugTab='pending';S.sugDiff=true;}},
  {v:'suggestions',desc:'<b>审核建议并跳转目标资产</b>：采纳只反馈结果，不自动授予正式资产修改权限（交互 10）。',run(){S.sugDiff=true;}},
  {v:'assets',desc:'<b>05 能力组件 · 同级二级分类</b>：Component 与 Skill 同级；Skill 不是 Workflow 子菜单，也不新增一级导航。',run(){S.view='assets';S.skillView=false;S.assetType='Component';S.assetId=null;}},
- {v:'assets',desc:'<b>Skill 列表页</b>：05 能力组件 → Skill 的全部清单，支持搜索与历史迁移管理，全部标注 Demo 模拟数据。',run(){S.assetType='Component';S.skillView=true;S.migrateTab='list';S.skillFilter='全部';S.skillSearch='';}},
+ {v:'assets',desc:'<b>Skill 列表页</b>：05 能力组件 → Skill 的全部清单，支持搜索与统一详情查看，全部标注 Demo 模拟数据。',run(){S.assetType='Component';S.skillView=true;S.migrateTab='list';S.skillFilter='全部';S.skillSearch='';}},
  {v:'assets',desc:'<b>Skill 详情 · 基本信息</b>：来源、范围、版本、创建者、修改与调用时间、风险，全部为模拟数据。',run(){S.assetId='SKL-001';S.skillTab='info';}},
  {v:'assets',desc:'<b>Skill 完整内容</b>：查看完整原始内容（输入、执行方法、输出、限制），支持直接编辑与 AI 修改草稿。',run(){S.skillTab='content';S.editMode=false;S.diffMode=false;S.rawMode=false;}},
  {v:'assets',desc:'<b>编辑 → 差异 → 批准</b>：AI 只能提交草稿，用户看差异并明确批准后才更新正式版本。',run(){S.aiDraft=true;S.editDraft=findAsset('SKL-001').content+'\n\n> [AI 修改草稿 · Demo 模拟] 补充调用证据要求';S.diffMode=true;}},
@@ -1202,8 +1125,8 @@ document.addEventListener('click',e=>{
    document.querySelectorAll('[data-perm]').forEach(s=>{r.perms[s.dataset.perm]=s.value;});S.modal=null;render();break;}
   case 'openAsset':stopDemoSilent();S.view='assets';S.assetId=id;S.assetTab='content';S.skillTab='info';S.editMode=false;S.diffMode=false;S.rawMode=false;render();break;
   case 'backAssets':S.assetId=null;render();break;
-  case 'backSkillList':S.assetType='Component';S.skillView=true;S.assetId=null;S.skillTab='info';render();break;
-  case 'assetType':S.assetType=k==='Skill'?'Component':k;S.assetId=null;S.skillView=k==='Skill';if(k==='Skill'){S.migrateTab='list';S.skillTab='info';}render();break;
+  case 'backSkillList':S.assetType='Component';S.skillView=true;S.assetId=null;S.assetTab='content';render();break;
+  case 'assetType':S.assetType=(k==='Skill'||k==='Component')?'Component':k;S.assetId=null;S.skillView=k==='Skill';S.assetTab='content';render();break;
   case 'assetTab':S.assetTab=k;render();break;
   case 'toggleRaw':S.rawMode=!S.rawMode;render();break;
   case 'startEdit':S.editMode=true;S.diffMode=false;S.editDraft=findAsset(S.assetId).content;render();break;
@@ -1239,15 +1162,13 @@ document.addEventListener('click',e=>{
   case 'demoPrev':gotoDemo(S.demo.i-1);break;
   case 'demoNext':gotoDemo(S.demo.i+1);break;
   /* Skill 资产增量交互 */
-  case 'migrateTab':S.migrateTab=k;S.assetId=null;S.assetType='Component';S.skillView=true;S.view='assets';render();break;
-  case 'migrateFilter':S.migrateFilter=k;S.assetId=null;render();break;
   case 'skillFilter':S.skillFilter=k;S.assetId=null;render();break;
   case 'skillTab':S.skillTab=k;render();break;
-  case 'skillEdit':S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=id;S.skillTab='content';S.editMode=true;S.diffMode=false;S.editDraft=findAsset(id).content;render();break;
-  case 'skillAiDraft':S.view='assets';S.assetId=id;S.skillTab='content';S.aiDraft=true;S.editDraft=findAsset(id).content+'\n\n> [AI 修改草稿 · Demo 模拟] 建议补充来源核验与调用证据要求；正式版本须用户明确批准后生效。';S.diffMode=true;render();break;
+  case 'skillEdit':S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=id;S.assetTab='content';S.editMode=true;S.diffMode=false;S.editDraft=findAsset(id).content;render();break;
+  case 'skillAiDraft':S.view='assets';S.assetId=id;S.assetTab='content';S.aiDraft=true;S.editDraft=findAsset(id).content+'\n\n> [AI 修改草稿 · Demo 模拟] 建议补充来源核验与调用证据要求；正式版本须用户明确批准后生效。';S.diffMode=true;render();break;
   case 'skillSug':S.modal={type:'newSug',src:id,title:'为 '+id+' 提交修改建议',pro:'在 '+id+' 使用中发现：',chg:'建议优化 Skill 内容'};renderModal();break;
   case 'skillReviewEntry':S.modal={type:'skillReview',id,title:'审核 Skill · '+id};renderModal();break;
-  case 'skillReview':{const a=findAsset(id),r=el.dataset.r;a.status=r;S.modal=null;S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=null;S.skillTab='info';
+  case 'skillReview':{const a=findAsset(id),r=el.dataset.r;a.status=r;S.modal=null;S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=null;S.assetTab='content';
    S.toast=`${a.id}「${a.name}」已处理为「${r}」${r==='正式'?'，现纳入正式资产管理':''}（Demo 模拟）。`;render();break;}
   case 'newSkill':S.modal={type:'newSkill',title:'创建 Skill · Demo 模拟'};renderModal();break;
   case 'createSkill':{
@@ -1264,10 +1185,8 @@ document.addEventListener('click',e=>{
     perms:{read:[],call:[],create:['Owner'],modify:['Owner'],audit:['Owner']},
     versions:[{ver:st==='正式'?'V1.0':'V0.1-draft',time:'今天',who:src,why:'创建 Skill',summary:'初始版本（Demo 模拟）',task:'—',commit:'未提交'}],
     callLogs:[],sim:true,gitState:'Demo 模拟',content:$('#skContent').value||`# ${name}\n\n## 完整执行说明\n待补充。`};
-   S.assets.push(a);S.modal=null;S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=id;S.skillTab='info';
+   S.assets.push(a);S.modal=null;S.view='assets';S.assetType='Component';S.skillView=true;S.assetId=id;S.assetTab='content';
    S.toast=`已创建 ${id}「${name}」，状态：${st}（Demo 模拟）。`;render();break;}
-  case 'migrateAct':{const m=S.migrations.find(x=>x.id===id),r=el.dataset.r;m.state=r;
-   S.toast=`${m.id}「${m.name}」状态更新为「${r}」；仅演示机制，未动本机文件。`;render();break;}
   case 'skillViewVer':S.modal={type:'versionView',id,ver:el.dataset.ver,title:'查看历史版本 · '+el.dataset.ver};renderModal();break;
   case 'skillDiffVer':S.modal={type:'versionDiff',id,ver:el.dataset.ver,title:'版本差异对比 · '+el.dataset.ver};renderModal();break;
   case 'skillRestore':{const a=findAsset(id),v=(a.versions||[]).find(x=>x.ver===el.dataset.ver);
@@ -1287,22 +1206,7 @@ render();
 </script>
 
 <script>
-(function(){
- function closeQuick(){const old=document.getElementById('quickLayer');if(old)old.remove();}
- function openQuick(kind,id){
-  closeQuick();let item=null,title='',rows=[];
-  if(kind==='task'){item=findTask(id);if(!item)return;title=item.name;rows=[['任务 ID',item.id],['所属项目',item.project||'—'],['状态',(ST[item.status]||['未知'])[0]],['负责人',item.owner||'—'],['执行方式',item.mode==='flow'?'指定工作流':'AI 自主执行'],['子任务',(item.children||[]).length+' 项'],['关联资产',(item.usages||[]).length+' 项']];}
-  if(kind==='role'){item=findRole(id);if(!item)return;title=item.name;rows=[['角色 ID',item.id],['职责',item.duty||'—'],['状态',item.status||'—'],['能力',(item.abilities||[]).join('、')||'未配置']];}
-  if(kind==='asset'){item=findAsset(id);if(!item)return;title=item.name;rows=[['资产 ID',item.id],['类型',item.type||'—'],['版本',item.ver||'—'],['状态',item.status||'—'],['功能',item.func||item.scene||'—'],['使用证据',item.calls?'累计记录 '+item.calls+' 次；需以执行日志核验':'当前无可展示的实际调用记录']];}
-  if(kind==='suggestion'){item=findSug(id);if(!item)return;title=item.title;rows=[['建议 ID',item.id],['状态',item.state||'—'],['关联资产',item.asset||'—'],['问题',item.problem||'—'],['建议修改',item.change||'—']];}
-  const layer=document.createElement('div');layer.id='quickLayer';layer.className='quick-mask';
-  layer.innerHTML='<aside class="quick-drawer"><div class="quick-head"><strong>'+esc(title)+'</strong><button class="btn btn-sm" data-qclose>关闭</button></div><div class="quick-body"><div class="notice info">快速查看 · 摘要信息。复杂配置、执行证据和版本管理请进入完整详情。</div><div class="quick-kv">'+rows.map(r=>'<div class="k">'+esc(r[0])+'</div><div>'+esc(r[1])+'</div>').join('')+'</div></div><div class="quick-foot"><button class="btn btn-primary" data-qfull>查看完整详情 →</button></div></aside>';
-  document.body.appendChild(layer);
-  layer.addEventListener('click',function(e){if(e.target===layer||e.target.closest('[data-qclose]')){closeQuick();return;}if(e.target.closest('[data-qfull]')){closeQuick();if(kind==='task'){S.view='tasks';S.taskId=id;S.taskTab='overview';}if(kind==='role'){S.view='org';S.roleId=id;S.orgTab='roles';}if(kind==='asset'){S.view='assets';S.assetId=id;S.assetTab='content';}if(kind==='suggestion'){S.view='suggestions';S.sugId=id;S.sugTab='all';}render();}});
- }
- document.addEventListener('click',function(e){const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;const kinds={openTask:'task',openRole:'role',openAsset:'asset',openSug:'suggestion'};if(kinds[a]){e.preventDefault();e.stopImmediatePropagation();openQuick(kinds[a],id);}},true);
- const search=document.getElementById('globalSearch');if(search)search.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const q=search.value.trim().toLowerCase();if(!q)return;const pools=[['task',S.tasks||[],x=>[x.name,x.id,x.project]],['role',S.roles||[],x=>[x.name,x.id,x.duty]],['asset',S.assets||[],x=>[x.name,x.id,x.type]],['suggestion',S.suggestions||[],x=>[x.title,x.id,x.asset]]];for(const p of pools){const hit=p[1].find(x=>p[2](x).join(' ').toLowerCase().includes(q));if(hit){openQuick(p[0],hit.id);return;}}alert('没有找到匹配的项目、任务、角色、资产或建议。');});
-})();
+(function(){const search=document.getElementById('globalSearch');if(!search)return;search.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const q=search.value.trim().toLowerCase();if(!q)return;const pools=[['task',S.tasks||[],x=>[x.name,x.id,x.project]],['role',S.roles||[],x=>[x.name,x.id,x.duty]],['asset',S.assets||[],x=>[x.name,x.id,x.type]],['suggestion',S.suggestions||[],x=>[x.title,x.id,x.asset]]];for(const p of pools){const hit=p[1].find(x=>p[2](x).join(' ').toLowerCase().includes(q));if(hit){if(p[0]==='task'){S.view='tasks';S.taskId=hit.id;S.taskTab='overview';}if(p[0]==='role'){S.view='org';S.roleId=hit.id;S.orgTab='roles';}if(p[0]==='asset'){S.view='assets';S.assetId=hit.id;S.assetTab='content';}if(p[0]==='suggestion'){S.view='suggestions';S.sugId=hit.id;S.sugTab='all';}render();return;}}alert('没有找到匹配的项目、任务、角色、资产或建议。');});})();
 </script>
 </body>
 </html>
