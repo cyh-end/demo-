@@ -583,9 +583,9 @@ function renderHome(){
 function renderUnassignedQueue(){
  const q=S.tasks.filter(t=>['unassigned','claiming'].includes(t.status));
  const claimed=S.tasks.filter(t=>['claimed','assigned'].includes(t.status));
- return `<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>任务认领队列</h3><span class="sub">${q.length} 项待认领 · ${claimed.length} 项已认领</span><span class="sp"></span><span class="pill blue">由 AI 协调者扫描与匹配</span></div>
+ return `<div class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>任务认领队列</h3><span class="sub">${q.length} 项待认领 · ${claimed.length} 项已认领</span></div><span class="sp"></span><button class="btn btn-primary" data-act="claimAll">AI 协调者扫描并自动认领</button></div>
  <div class="notice info" style="margin:12px 16px 4px">你不需要逐个指派。可以直接向任务协调者说「扫描待认领任务，按角色能力认领适合的任务」。认领成功后自动记录角色、时间和依据。此按钮仅用于演示认领状态，不会真实启动外部 AI。</div>
- ${q.map(t=>`<div class="list-row" data-act="openTask" data-id="${t.id}"><div class="row-main"><div class="row-t">${esc(t.name)} ${tag((ST[t.status]||['待认领','t-wait'])[0],(ST[t.status]||[])[1])}</div><div class="row-s">${esc(t.project||'待确认项目')} · 尚无认领人 · ${t.mode==='flow'?'指定工作流':'AI 自主执行'}</div></div><button class="btn btn-sm" data-act="claimTask" data-id="${t.id}">模拟 AI 认领</button></div>`).join('')||'<div class="empty">当前没有待认领任务</div>'}
+ ${q.map(t=>`<div class="list-row" data-act="openTask" data-id="${t.id}"><div class="row-main"><div class="row-t">${esc(t.name)} ${tag((ST[t.status]||['待认领','t-wait'])[0],(ST[t.status]||[])[1])}</div><div class="row-s">${esc(t.project||'待确认项目')} · 尚无认领人 · 由任务协调者匹配</div></div><button class="btn btn-sm" data-act="claimTask" data-id="${t.id}">模拟 Agent 申请认领</button></div>`).join('')||'<div class="empty">当前没有待认领任务</div>'}
  ${claimed.length?`<div class="card-h" style="border-top:1px solid var(--line-2)"><h3>已认领任务</h3></div>${claimed.map(t=>`<div class="list-row" data-act="openTask" data-id="${t.id}"><div class="row-main"><div class="row-t">${esc(t.name)} ${tag('已认领','t-flow')}</div><div class="row-s">认领角色：${esc(t.assignee||t.owner||'未记录')} · ${esc(t.claimedAt||'时间待同步')}</div></div></div>`).join('')}`:''}
  </div>`;
 }
@@ -611,7 +611,8 @@ function renderTasks(){
 }
 function taskOverview(t){
  const subs= t.children.length? S.tasks.filter(x=>t.children.includes(x.id)) : [];
- return `<div class="grid g21">
+ return `<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>任务认领与 CTO 技术拆解</h3><span class="sub">认领在任务概况发生；认领后才生成执行计划</span><span class="sp"></span>${['unassigned','claiming'].includes(t.status)?`<button class="btn btn-primary" data-act="claimTask" data-id="${t.id}">让 AI 自动认领</button>`:''}${!t.parent&&!t.children.length?`<button class="btn" data-act="decomposeTask" data-id="${t.id}">让 CTO 拆解任务</button>`:''}</div><div class="card-b"><div class="grid g2"><div><b>任务认领</b><div>${tag((ST[t.status]||['未知','t-plain'])[0],(ST[t.status]||[])[1])}</div><div class="row-s">认领角色：${esc(t.assignee||'尚未认领')}</div><div class="row-s">Agent 实例：${esc(t.agentInstance||'—')}</div><div class="row-s">认领时间：${esc(t.claimedAt||'—')}</div><div class="row-s">认领依据：${esc(t.claimReason||'等待协调者匹配')}</div></div><div><b>CTO 技术拆解</b><div>${t.children.length?tag('已生成 '+t.children.length+' 个子任务','t-flow'):tag('尚未拆解','t-plain')}</div><div class="row-s">${t.children.length?'拆解负责人：'+esc(t.decomposedBy||'ROLE-CTO-001')+'；子任务进入待认领队列。':'复杂技术任务由 CTO 明确模块边界、接口、依赖、并行关系、风险和验收标准。'}</div>${t.decomposition?`<div class="row-s">拆解摘要：${esc(t.decomposition.summary)}</div><div class="row-s">依赖：${t.decomposition.dependencies.map(esc).join('；')}</div>`:''}</div></div>${subs.length?`<div style="margin-top:12px"><b>CTO 输出的子任务</b>${subs.map(x=>`<div class="list-row" data-act="openTask" data-id="${x.id}"><div class="row-main"><div class="row-t">${esc(x.name)} ${tag((ST[x.status]||['待认领','t-wait'])[0],(ST[x.status]||[])[1])}</div><div class="row-s">${esc(x.goal)} · 执行者：${esc(x.assignee||'待认领')}</div></div></div>`).join('')}</div>`:''}</div></div>
+ <div class="grid g21">
   <div class="card"><div class="card-h"><h3>任务概况</h3></div><div class="card-b">
    <div class="kv"><div class="k">任务目标</div><div>${esc(t.goal)}</div>
     <div class="k">执行通道</div><div>${t.executionChannel==='api'?'API 执行（系统按需启用）':(t.executionChannel==='workspace'?'项目目录交接（系统默认）':'由执行环境决定')}</div>
@@ -630,7 +631,8 @@ function taskOverview(t){
  </div>`;
 }
 function taskPlan(t){
- if(['unassigned','claiming','claimed','assigned'].includes(t.status)) return '<div class="card"><div class="card-h"><h3>'+(t.status==='unassigned'?'待认领 · 等待 AI 协调者匹配':(t.status==='claiming'?'认领中 · 正在确认执行角色':'已认领 · 等待执行角色启动'))+'</h3></div><div class="card-b"><div class="notice info">任务创建后进入待认领队列。任务协调者根据任务目标、角色职责、能力标签、权限和当前负载匹配执行角色；认领成功后写入认领记录。你可以用自然语言要求 AI 扫描并认领待办，不必逐个手动指派。</div><div class="kv"><div class="k">认领状态</div><div>'+(ST[t.status]||['未知','t-plain'])[0]+'</div><div class="k">认领角色</div><div>'+(t.assignee||'尚未认领')+'</div><div class="k">认领时间</div><div>'+(t.claimedAt||'—')+'</div><div class="k">认领依据</div><div>'+(t.claimReason||'等待协调者匹配角色能力与权限')+'</div><div class="k">下一步</div><div>'+(t.status==='unassigned'?'协调者扫描并认领；复杂技术任务先交 CTO 拆解。':'认领角色读取任务说明并生成执行计划；本静态 Demo 不会真实启动外部 AI。')+'</div></div></div></div>';
+ if(['unassigned','claiming'].includes(t.status)) return `<div class="card"><div class="card-h"><h3>${t.status==='unassigned'?'待认领 · Agent 可主动申请认领':'认领中 · 等待唯一认领结果'}</h3><span class="sp"></span><button class="btn btn-primary" data-act="claimTask" data-id="${t.id}">模拟 AI 自动认领</button></div><div class="card-b"><div class="notice info">你无需指定执行者。任务协调者按目标、角色能力、权限、项目范围和负载匹配；合适的 Agent 申请认领，成功后登记自己的角色和 Agent 实例。认领成功后才生成执行计划。</div><div class="kv"><div class="k">认领状态</div><div>${(ST[t.status]||['未知','t-plain'])[0]}</div><div class="k">认领角色</div><div>尚未认领</div><div class="k">Agent 实例</div><div>尚未认领</div><div class="k">认领时间</div><div>—</div><div class="k">认领依据</div><div>${esc(t.claimReason||'等待任务协调者匹配角色能力与权限')}</div></div></div></div>`;
+ if(t.status==='claimed'||t.status==='assigned') return `<div class="card"><div class="card-h"><h3>执行计划 · 已由执行角色生成</h3><span class="pill blue">等待启动</span></div><div class="card-b"><div class="notice info">认领与执行是两个状态。当前已记录认领角色，下面的执行单元由该角色读取任务后生成；本 Demo 仅模拟计划生成。</div><div class="kv"><div class="k">认领角色</div><div>${esc(t.assignee||t.owner||'—')}</div><div class="k">Agent 实例</div><div>${esc(t.agentInstance||'Demo Agent 实例')}</div><div class="k">认领时间</div><div>${esc(t.claimedAt||'—')}</div><div class="k">计划生成者</div><div>${esc(t.assignee||'执行角色')}</div></div>${(t.units||[]).length?`<table style="margin-top:12px"><thead><tr><th>执行单元</th><th>负责角色</th><th>状态</th><th>交付 / 验收</th></tr></thead><tbody>${t.units.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(findRole(u.role)?.name||u.role)}</td><td>${esc((UST[u.state]||['待开始'])[0])}</td><td>${esc(u.accept||u.result||'待定义')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">执行角色尚未生成执行单元</div>'}</div></div>`;
  if(t.mode==='auto'){
   return `<div class="mode-banner b"><b>模式 B · AI 自主执行</b><span>仅展示简要执行总结和交付结果，默认不展开内部探索动作与数据处理过程。</span></div>
   <div class="card"><div class="card-h"><h3>简要执行总结</h3></div><div class="card-b"><div class="kv">
@@ -1240,7 +1242,7 @@ document.addEventListener('click',e=>{
    const project=$('#ntProject')?$('#ntProject').value:'';
    const id='TASK-NEW-'+String(Date.now()).slice(-6);
    S.tasks.unshift({id:id,name:txt.slice(0,32),kind:'独立任务',project:project,status:'unassigned',prog:0,owner:'待认领',assignee:'',claimedAt:'',claimReason:'等待任务协调者匹配角色',executionChannel:'workspace',executionPath:'',assignmentNote:'',roles:[],mode:'manual',workflow:null,goal:txt,updated:'刚刚',children:[],parent:null,units:[],usages:[],report:'任务已创建，进入待认领队列；等待任务协调者匹配角色。',adjust:'无',deliver:[],testNote:'尚未执行；由协调者按任务类型生成独立测评任务'});
-   S.modal=null;S.view='tasks';S.taskId=id;S.taskTab='plan';render();break;}
+   S.modal=null;S.view='tasks';S.taskId=id;S.taskTab='overview';render();break;}
   case 'newSug':S.modal={type:'newSug',src:id,title:'从任务 '+id+' 创建改进建议',
    pro:'在 '+id+' 执行过程中发现：',chg:'建议优化关联资产'};renderModal();break;
   case 'createSug':createSug(el.dataset.src);break;
