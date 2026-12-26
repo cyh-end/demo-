@@ -400,11 +400,11 @@ function initialState(){
  return {
   view:'home', taskId:null, taskTab:'overview',
   orgTab:'roles', roleId:'ROLE-DEV-001',
-  assetType:'all', assetId:null, assetTab:'content', editMode:false, editDraft:'', aiDraft:null, diffMode:false,
+  assetType:'all', assetStatusFilter:'all', assetId:null, assetTab:'content', editMode:false, editDraft:'', aiDraft:null, diffMode:false,
   sugTab:'pending', sugId:null,
   sysTab:'test', decTab:'pending',
   modal:null, demo:{on:false,i:-1,timer:null},
-  assets:buildAssets(), roles:buildRoles(),
+  assets:buildAssets(), roles:buildRoles(), models:[{id:'MDL-001',provider:'待填写',baseUrl:'',modelId:'待验证',capabilities:['通用推理'],status:'未测试',secretStatus:'未录入',version:'V1.0'}],
   tasks:[
    {id:'TASK-024',name:'AI Organization OS 前端开发',kind:'父任务',project:'AI Organization OS',status:'running',prog:62,
     owner:'总协调角色',roles:['ROLE-DEV-001','ROLE-TEST-001'],mode:'flow',workflow:'WF-COLLAB-001 V1.4',
@@ -952,23 +952,16 @@ function renderSystem(){
  <div class="card-b">${({model:()=>sysTable('模型选择、能力、调用策略'),test:()=>sysTest(),perm:()=>sysPerm(),change:()=>sysChange()})[S.sysTab]()}</div></div>`;
 }
 function sysTable(desc){
- if(S.sysTab==='model') return `<div class="notice info"><b>你负责录入模型信息，系统负责接入和测试。</b>你可以新增任意数量的 Provider / Model 配置；不需要自己写 JSON 或调用代码。系统根据 Provider 适配器生成调用配置，连接测试由 Model Gateway 自动执行。公开 Demo 不收集真实 Key，也不执行真实模型调用。</div>
- <div class="card" style="margin-bottom:12px"><div class="card-h"><h3>模型配置需要填写什么</h3><span class="sub">一条模型配置对应一个可被角色引用的 model_config_id</span></div><div class="card-b"><table><thead><tr><th>配置项</th><th>你需要提供</th><th>系统负责</th></tr></thead><tbody>
- <tr><td>模型服务商 Provider</td><td>选择或填写服务商名称</td><td>匹配对应 Provider Adapter</td></tr>
- <tr><td>API Base URL</td><td>服务商要求时填写</td><td>检查地址格式与接口协议</td></tr>
- <tr><td>模型名称 / Model ID</td><td>填写服务商提供的准确模型 ID</td><td>发起模型请求并验证可用性</td></tr>
- <tr><td>API Key</td><td>在私有系统的安全凭证入口录入</td><td>保存到服务端 Secret Store；前端只显示配置状态</td></tr>
- <tr><td>能力标签</td><td>如通用推理、代码、视觉、低成本</td><td>供角色和任务匹配模型</td></tr>
- <tr><td>连通性测试</td><td>无需你写代码</td><td>自动验证鉴权、模型 ID、权限、接口响应与错误信息</td></tr>
- <tr><td>状态</td><td>无需手动标记</td><td>自动更新为未测试、可用、异常或停用</td></tr>
- </tbody></table></div></div>
- <div class="card"><div class="card-h"><h3>调用策略：先用默认策略，不需要你配置</h3></div><div class="card-b"><div class="notice info">调用策略是系统根据任务和角色决定「调用哪个模型、何时调用、失败如何切换」的规则，不是你必须填写的代码或 JSON。</div><div class="kv"><div class="k">默认策略</div><div>角色绑定默认模型；按任务能力需求选择可用模型</div><div class="k">失败处理</div><div>超时 / 限流时按配置重试；没有备用模型则明确报错</div><div class="k">成本控制</div><div>按模型记录调用量、Token、延迟与成本（数据可得时）</div><div class="k">高级策略</div><div>后续有多模型路由、预算或优先级需求时再开放，不作为当前必填项</div></div><div class="notice warn">Model Gateway、Provider Adapter 和 Secret Store 属于技术实现。AI 开发角色负责实现和联调，独立测试角色验证；你只需提供模型服务商资料与凭证。</div></div></div>
- const modelRows=S.models.map(m=>'<tr><td class="mono">'+m.id+'</td><td>'+esc(m.provider)+' / <span class="mono">'+esc(m.modelId)+'</span><div class="row-s">'+esc(m.baseUrl||'未填写 Base URL')+'</div></td><td>'+m.capabilities.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' ')+'</td><td>'+(m.secretStatus==='已登记安全凭证'?'<span class="pill green">已登记</span>':'<span class="pill orange">未录入</span>')+'</td><td>'+tag(m.status,m.status==='可用'?'t-done':'t-wait')+'</td><td><button class="btn btn-sm" data-act="configureModel" data-id="'+m.id+'">配置</button> <button class="btn btn-sm" data-act="testModel" data-id="'+m.id+'">连接测试</button></td></tr>').join('');
- return '<div class="card" style="margin-top:12px"><div class="card-h"><h3>模型列表</h3><span class="sub">先新增模型，再进入配置；连接测试由系统 / 技术角色执行</span><span class="sp"></span><button class="btn btn-primary" data-act="newModel">＋ 新增模型</button></div><div class="card-b"><table><thead><tr><th>配置 ID</th><th>Provider / Model ID</th><th>能力</th><th>密钥状态</th><th>连通状态</th><th>操作</th></tr></thead><tbody>'+modelRows+'</tbody></table></div></div>';
- return `<div class="notice info">${desc}</div><table><thead><tr><th style="width:260px">项目</th><th style="width:120px">版本 / 策略</th><th>说明</th><th style="width:220px">能力标注</th></tr></thead><tbody>
- ${S.system[S.sysTab].map(r=>`<tr><td style="font-weight:600">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td>${esc(r[2])}</td><td><span class="pill orange">${esc(r[3])}</span></td></tr>`).join('')}</tbody></table>`;
+ if(S.sysTab==='model'){
+  const modelRows=S.models.map(m=>'<tr><td class="mono">'+m.id+'</td><td>'+esc(m.provider)+' / <span class="mono">'+esc(m.modelId)+'</span><div class="row-s">'+esc(m.baseUrl||'未填写 Base URL')+'</div></td><td>'+m.capabilities.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' ')+'</td><td>'+(m.secretStatus==='已登记安全凭证'?'<span class="pill green">已登记</span>':'<span class="pill orange">未录入</span>')+'</td><td>'+tag(m.status,m.status==='可用'?'t-done':'t-wait')+'</td><td><button class="btn btn-sm" data-act="configureModel" data-id="'+m.id+'">配置</button> <button class="btn btn-sm" data-act="testModel" data-id="'+m.id+'">连接测试</button></td></tr>').join('');
+  return '<div class="notice info"><b>你负责录入模型信息，系统负责接入和测试。</b>你可以新增任意数量的 Provider / Model 配置；不需要自己写 JSON 或调用代码。公开 Demo 不收集真实 Key，也不执行真实模型调用。</div>'
+  +'<div class="card" style="margin-bottom:12px"><div class="card-h"><h3>模型配置需要填写什么</h3><span class="sub">一条模型配置对应一个可被角色引用的 model_config_id</span></div><div class="card-b"><table><thead><tr><th>配置项</th><th>你需要提供</th><th>系统负责</th></tr></thead><tbody><tr><td>Provider</td><td>服务商名称</td><td>匹配 Provider Adapter</td></tr><tr><td>API Base URL</td><td>按服务商要求填写</td><td>检查地址和协议</td></tr><tr><td>Model ID</td><td>服务商提供的准确模型 ID</td><td>验证模型可用性</td></tr><tr><td>API Key</td><td>只在私有环境安全入口录入</td><td>保存到服务端 Secret Store，不进入公开前端</td></tr><tr><td>能力标签</td><td>通用推理、代码、视觉、长上下文等</td><td>供角色和任务匹配模型</td></tr></tbody></table></div></div>'
+  +'<div class="card"><div class="card-h"><h3>调用策略：先用默认策略，不需要你配置</h3></div><div class="card-b"><div class="notice info">系统按任务类型、角色能力和模型可用状态选择模型；失败时按规则重试或切换备用模型。你不需要写 JSON 或调用代码。</div><div class="kv"><div class="k">默认策略</div><div>角色绑定默认模型；按任务能力需求选择可用模型</div><div class="k">失败处理</div><div>超时 / 限流时按配置重试；无备用模型则明确报错</div><div class="k">成本控制</div><div>按模型记录调用量、Token、延迟与成本（数据可得时）</div></div></div></div>'
+  +'<div class="card" style="margin-top:12px"><div class="card-h"><h3>模型列表</h3><span class="sub">先新增模型，再进入配置；连接测试由系统 / 技术角色执行</span><span class="sp"></span><button class="btn btn-primary" data-act="newModel">＋ 新增模型</button></div><div class="card-b"><table><thead><tr><th>配置 ID</th><th>Provider / Model ID</th><th>能力</th><th>密钥状态</th><th>连通状态</th><th>操作</th></tr></thead><tbody>'+modelRows+'</tbody></table></div></div>';
+ }
+ const rows=S.system[S.sysTab].map(r=>'<tr><td style="font-weight:600">'+esc(r[0])+'</td><td class="mono">'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><span class="pill orange">'+esc(r[3])+'</span></td></tr>').join('');
+ return '<div class="notice info">'+desc+'</div><table><thead><tr><th style="width:260px">项目</th><th style="width:120px">版本 / 策略</th><th>说明</th><th style="width:220px">能力标注</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
-
 function sysTest(){
  const fieldPills=['被测对象 ID','被测版本 / commit','来源主任务 / 子任务','测试方案版本','测试用例版本','测试执行角色','独立环境','实际结果','证据文件','Owner 最终验收'].map(x=>'<span class="pill blue">'+x+'</span>').join('');
  return '<div class="notice info"><b>测试对象不是由测试角色凭空选择的。</b>任务协调者根据主任务交付物、资产变更和代码提交自动生成测评任务，并绑定被测对象与版本。测试角色负责维护测试方案和用例、执行测试、提交证据；不负责决定本轮究竟测哪个版本。你负责业务层面的最终验收。</div>'
