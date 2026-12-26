@@ -724,7 +724,7 @@ function renderOrg(){
     </div>
     <div style="font-weight:650;margin:12px 0 6px">③ 操作权限（能做什么）</div>
     <table><thead><tr><th style="width:220px">操作</th><th>当前配置</th><th style="width:180px">控制性质</th></tr></thead><tbody>
-     ${PERM_ROWS.slice(0,6).map(([n,k])=>`<tr><td>${n}</td><td>${tag(PERM[r.perms[k]][0],'t-plain')}</td><td>${r.perms[k]==='deny'&&['read_dev','mod_formal'].includes(k)?'<span class="badge-norm">规范约束 · 非强制拦截</span>':'<span class="badge-norm">授权登记</span>'}</td></tr>`).join('')}
+     ${PERM_ROWS.map(([n,k])=>`<tr><td>${n}</td><td>${tag(PERM[r.perms[k]][0],'t-plain')}</td><td>${r.perms[k]==='deny'&&['read_dev','mod_formal'].includes(k)?'<span class="badge-norm">规范约束 · 非强制拦截</span>':'<span class="badge-norm">授权登记</span>'}</td></tr>`).join('')}
     </tbody></table>
     <div style="font-weight:650;margin:12px 0 6px">④ 验证权限</div><div class="notice ${r.id==='ROLE-TEST-001'?'ok':'warn'}">${esc(r.verify)}</div>
     <div class="mini-stat" style="margin-top:10px"><span>关联资产 <b>${r.assets}</b> 项</span><span>近期任务 <b>${r.tasks}</b> 项</span><span>风险 <b style="color:var(--orange)">${esc(r.risk)}</b></span></div>
