@@ -230,7 +230,7 @@ tbody tr:hover{background:#fafbff}
    <input id="globalSearch" placeholder="搜索项目、任务、角色、资产…" style="width:220px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface-2);font-size:12px">
    <button class="btn" data-act="decisions">待处理中心</button>
    <button class="btn" data-act="newTask">＋ 新建任务</button>
-   <button class="btn btn-demo" data-act="demoToggle">▶ 一键演示</button>
+   
   </header>
   <div class="demo-banner hidden" id="demoBanner"></div>
   <div class="view" id="view"></div>
@@ -248,7 +248,7 @@ const NAV = [
  ['assets','资产管理','▣'],['suggestions','改进建议','✦'],['system','系统管理','⚙']
 ];
 const EVL = {verified:['已验证调用','t-verified'],declared:['未验证申报','t-declared'], cited:['有引用','t-flow'],unknown:['未知','t-unknown']};
-const ST = {running:['进行中','t-run'],waiting:['待我处理','t-wait'],checking:['验收中','t-flow'],done:['已完成','t-done'],paused:['已暂停','t-plain'],ready:['待启动','t-plain']};
+const ST = {unassigned:['待分配','t-wait'],assigned:['已分派','t-flow'],running:['进行中','t-run'],waiting:['待我处理','t-wait'],checking:['验收中','t-flow'],done:['已完成','t-done'],paused:['已暂停','t-plain'],ready:['待启动','t-plain'],blocked:['阻塞','t-block']};
 const UST = {done:['已完成','t-done'],running:['执行中','t-run'],ready:['待开始','t-plain'],blocked:['阻塞','t-block'],rework:['返工','t-wait']};
 const PERM = {allow:['允许','allow'],deny:['禁止','deny'],cond:['需授权','cond']};
 
@@ -666,7 +666,7 @@ function taskAccept(t){
  </div>`;
 }
 function renderDecisions(){
- const pending=S.decisions.filter(d=>d.state==='待处理'); const pendingSug=S.suggestions.filter(s=>s.state==='待审核'); const waitingTasks=S.tasks.filter(t=>['waiting','checking','blocked'].includes(t.status)); const history=S.history||[];
+ const pending=S.decisions.filter(d=>d.state==='待处理'); const pendingSug=S.suggestions.filter(s=>s.state==='待审核'); const waitingTasks=S.tasks.filter(t=>['unassigned','assigned','waiting','checking','blocked'].includes(t.status)); const history=S.history||[];
  return '<div class="sec-title">全局待处理中心</div><div class="sec-desc">跨模块汇总需要用户决策、审核、验收或处理的事项。处理入口仍回到原业务对象，避免产生第二套状态。</div>'+
  '<div class="grid g3" style="margin-bottom:14px">'+statCard('待决策',pending.length,'AI 提交的决策事项','◇','s-orange')+statCard('待审核建议',pendingSug.length,'组织改进建议','✦','s-purple')+statCard('任务待处理',waitingTasks.length,'等待、验收或阻塞状态','▤','s-blue')+'</div>'+
  '<div class="card"><div class="card-h"><h3>待决策事项</h3><span class="sub">'+pending.length+' 项</span></div>'+(pending.map(d=>'<div class="list-row"><div class="row-main"><div class="row-t">'+tag(d.type||'待决策','t-wait')+' '+esc(d.title)+'</div><div class="row-s">来源 '+esc(d.src||'')+' · '+esc(d.ask||d.why||'')+'</div><div class="row-s">AI 建议：'+esc(d.advice||'')+'</div></div><div>'+((d.src||'').startsWith('TASK')?'<button class="btn btn-sm" data-act="openTask" data-id="'+esc(d.src)+'">查看任务</button> ':'')+'<button class="btn btn-sm btn-primary" data-act="decide" data-id="'+esc(d.id)+'" data-i="0">确认建议</button> <button class="btn btn-sm" data-act="decide" data-id="'+esc(d.id)+'" data-i="1">拒绝</button></div></div>').join('')||'<div class="empty">暂无待决策事项</div>')+'</div>'+
@@ -935,7 +935,7 @@ function renderSuggestions(){
 
 /* ============ 视图 6：系统管理 ============ */
 function renderSystem(){
- const tabs=[['model','模型配置'],['test','测试与评估'],['perm','运行权限'],['change','版本与变更']];
+ const tabs=[['model','模型配置'],['test','评估与测评'],['perm','运行权限'],['change','版本与变更']];
  return `<div class="sec-title">系统管理</div><div class="sec-desc">模型、测试、运行权限与版本变更。以下展示配置与状态，不代表底层已强制生效。</div>
  <div class="card"><div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${S.sysTab===k?'active':''}" data-act="sysTab" data-k="${k}">${n}</button>`).join('')}</div>
  <div class="card-b">${({model:()=>sysTable('模型选择、能力、调用策略'),test:()=>sysTest(),perm:()=>sysPerm(),change:()=>sysChange()})[S.sysTab]()}</div></div>`;
@@ -945,10 +945,10 @@ function sysTable(desc){
  ${S.system[S.sysTab].map(r=>`<tr><td style="font-weight:600">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td>${esc(r[2])}</td><td><span class="pill orange">${esc(r[3])}</span></td></tr>`).join('')}</tbody></table>`;
 }
 function sysTest(){
- return `<div class="notice red">测试与评估不能只记录「测试通过」。若开发者与测试者是同一 AI 角色，必须标记自我验证风险；若测试环境未独立隔离，必须明确标记，不伪装成独立测试。</div>
+ return `<div class="notice red">评估与测评由独立测试角色负责。当前已有 ROLE-TEST-001「独立测试角色」作为责任角色，不需要每个项目重新创建一个测评角色；开发执行者只提交自测与证据，不能批准自己的最终结果。</div>
  <table><thead><tr><th>测试对象</th><th style="width:110px">方案版本</th><th style="width:140px">用例</th><th style="width:140px">执行者</th><th style="width:130px">被测版本</th><th>环境与结果</th></tr></thead><tbody>
  <tr><td>模块 A：资产原文与编辑</td><td class="mono">TEST-001 V1.1</td><td class="mono">TCASE-2026-12</td><td>ROLE-DEV-001（自测）</td><td class="mono">Demo V1.3</td><td><span class="pill red">自我验证风险 · 环境未隔离</span> 自测通过，待独立复核</td></tr>
- <tr><td>模块 C：独立测试与验收</td><td class="mono">TEST-001 V1.1</td><td class="mono">TCASE-2026-12</td><td>ROLE-TEST-001</td><td class="mono">待定</td><td><span class="pill orange">尚未执行</span> 需独立测试环境</td></tr>
+ <tr><td>模块 C：独立测试与验收</td><td class="mono">TEST-001 V1.1</td><td class="mono">TCASE-2026-12</td><td>ROLE-TEST-001（独立测试角色）</td><td class="mono">待定</td><td><span class="pill orange">尚未执行</span> 需独立测试环境</td></tr>
  </tbody></table>
  <div style="margin-top:12px;font-weight:650">必须保存的测试字段</div><div class="pills" style="margin-top:6px">${['测试方案版本','测试用例','测试执行者','被测代码/资产版本','测试环境','实际测试结果','证据文件','独立验收结果'].map(x=>`<span class="pill blue">${x}</span>`).join('')}</div>`;
 }
