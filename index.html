@@ -578,14 +578,14 @@ function renderTasks(){
   <div class="card"><div class="card-h"><h3>任务列表</h3><span class="sub">共 ${S.tasks.length} 个 · 父子关系按实际需要建立</span></div>
    ${S.tasks.map(t=>`<div class="task-line" data-act="openTask" data-id="${t.id}">
     <div class="task-top">${tag(t.id,'t-plain')}<span class="task-title">${esc(t.name)}</span>${tag(t.kind,t.kind==='父任务'?'t-project':(t.kind==='子任务'?'t-flow':'t-solo'))}${tag(ST[t.status][0],ST[t.status][1])}${tag(t.mode==='flow'?'指定工作流':'AI 自主执行',t.mode==='flow'?'t-flow':'t-plain')}</div>
-    <div class="task-meta">${esc(t.project)} · 负责人 ${esc(t.owner)} · ${t.mode==='flow'?esc(t.workflow):'轻量展示'} · 更新 ${t.updated}</div>
+    <div class="task-meta">${esc(t.project||'待确认项目')} · 执行方 ${esc(t.assignee||t.owner||'待分配')} · ${t.executionChannel==='api'?'API 执行':(t.executionChannel==='workspace'?'项目目录交接':(t.mode==='flow'?esc(t.workflow):'未指定执行方式'))} · 更新 ${t.updated}</div>
     <div class="prog"><div class="prog-f ${t.status==='done'?'green':''}" style="width:${t.prog}%"></div></div>
    </div>`).join('')}
   </div>`;
  }
  const t=findTask(S.taskId), tabs=[['overview','任务概况'],['plan','执行计划'],['usage','资产使用'],['report','执行回报'],['accept','交付验收']];
  return `<div style="margin-bottom:10px"><button class="btn btn-sm" data-act="backTasks">← 任务列表</button></div>
- <div class="card"><div class="card-h"><h3>${esc(t.name)}</h3>${tag(t.id,'t-plain')}${tag(t.kind,t.kind==='父任务'?'t-project':(t.kind==='子任务'?'t-flow':'t-solo'))}${tag(ST[t.status][0],ST[t.status][1])}<span class="sp"></span><span class="mono">进度 ${t.prog}%</span><button class="btn btn-sm" data-act="newSug" data-id="${t.id}">＋ 从本任务提改进建议</button></div>
+ <div class="card"><div class="card-h"><h3>${esc(t.name)}</h3>${tag(t.id,'t-plain')}${tag(t.kind,t.kind==='父任务'?'t-project':(t.kind==='子任务'?'t-flow':'t-solo'))}${tag((ST[t.status]||['未知','t-plain'])[0],(ST[t.status]||['未知','t-plain'])[1])}<span class="sp"></span><span class="mono">进度 ${t.prog}%</span>${t.status==='unassigned'?'<button class="btn btn-sm btn-primary" data-act="assignTask" data-id="'+t.id+'">分派任务</button>':''}<button class="btn btn-sm" data-act="newSug" data-id="${t.id}">＋ 从本任务提改进建议</button></div>
  <div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${S.taskTab===k?'active':''}" data-act="taskTab" data-k="${k}">${n}</button>`).join('')}</div></div>
  <div style="margin-top:14px">${({overview:taskOverview,plan:taskPlan,usage:taskUsage,report:taskReport,accept:taskAccept})[S.taskTab](t)}</div>`;
 }
@@ -608,6 +608,7 @@ function taskOverview(t){
  </div>`;
 }
 function taskPlan(t){
+ if(t.status==='unassigned') return '<div class="card"><div class="card-h"><h3>待分配 · 尚未启动执行</h3></div><div class="card-b"><div class="notice info">你可以把任务交给豆包工作或其他 AI，让执行方进入指定项目目录读取任务说明、修改文件并提交结果；也可以按需选择 API 执行通道。两种通道共用同一任务记录，不互相依赖。</div><div class="kv"><div class="k">当前执行通道</div><div>'+(t.executionChannel==='api'?'API 执行（按需）':'项目目录交接（默认）')+'</div><div class="k">下一步</div><div>由你选择执行方并分派。执行方接手后再形成具体执行计划；当前不会自动启动，也不会自动产生 API 费用。</div></div><div style="margin-top:12px"><button class="btn btn-primary" data-act="assignTask" data-id="'+t.id+'">分派任务</button></div></div></div>';
  if(t.mode==='auto'){
   return `<div class="mode-banner b"><b>模式 B · AI 自主执行</b><span>仅展示简要执行总结和交付结果，默认不展开内部探索动作与数据处理过程。</span></div>
   <div class="card"><div class="card-h"><h3>简要执行总结</h3></div><div class="card-b"><div class="kv">
@@ -970,9 +971,17 @@ function renderModal(){
  if(!m){root.innerHTML='';return;}
  let body='',foot='';
  if(m.type==='newTask'){
-  body=`<div class="field"><label>用一句话描述你要交代的工作</label><textarea id="ntText" placeholder="例如：梳理广告投放口径并产出可复用说明">${esc(m.text||'')}</textarea></div>
-   <div class="notice info">AI 会自行理解目标、判断执行方式（指定工作流 / 自主执行），并规划执行单元；你不需要预先填节点或选任务类型。</div>`;
+  body=`<div class="field"><label>任务目标 / 工作说明</label><textarea id="ntText" placeholder="描述希望完成什么、交付什么，以及已有资料在哪里">${esc(m.text||'')}</textarea></div>
+   <div class="field"><label>所属项目（可暂不指定）</label><select id="ntProject"><option value="">暂不归属 / 待确认</option>${[...new Set(S.tasks.map(t=>t.project).filter(Boolean))].map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
+   <div class="field"><label>执行通道</label><select id="ntChannel"><option value="workspace" selected>项目目录交接（默认）</option><option value="api">API 执行（按需启用）</option></select></div>
+   <div class="notice info"><b>项目目录交接：</b>任务先进入待分配队列；你把任务交给豆包工作或其他 AI，让它到指定项目目录读取任务、修改文件并提交结果。<br><b>API 执行：</b>走独立调用通道，按任务启用并产生相应 API 费用，不是系统运行的前提。</div>
+   <div class="notice warn">创建任务不会自动启动 AI，也不会自动生成执行计划。第一阶段由你确认执行方并分派；执行方接手后再生成具体执行计划。</div>`;
   foot=`<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="createTask">创建任务</button>`;
+ }
+ if(m.type==='assignTask'){
+  const t=findTask(m.id);
+  body='<div class="notice info">这里只记录你选择的执行方，不会在 Demo 中真的启动外部 AI 或调用 API。</div><div class="field"><label>执行方</label><select id="asTarget"><option>豆包工作（项目目录交接）</option><option>其他外部 AI（项目目录交接）</option><option>API 执行通道（按需启用）</option></select></div><div class="field"><label>项目目录 / 工作位置（可选）</label><input id="asPath" placeholder="例如：AI Organization OS 项目目录"></div><div class="field"><label>交接说明（可选）</label><textarea id="asNote" placeholder="读取任务说明，按要求修改项目文件，完成后提交变更与执行回报"></textarea></div>';
+  foot='<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="confirmAssign" data-id="'+t.id+'">确认分派</button>';
  }
  if(m.type==='newSug'){
   body=`<div class="field"><label>发现的问题</label><textarea id="nsPro">${esc(m.pro||'')}</textarea></div>
@@ -1143,18 +1152,17 @@ document.addEventListener('click',e=>{
   case 'goAssetEdit':S.view='assets';S.assetId=id;S.assetTab='content';S.editMode=true;S.diffMode=false;S.editDraft=findAsset(id).content;render();break;
   case 'sugAct':{const s=findSug(id);s.state=el.dataset.r;render();break;}
   case 'decide':{const d=S.decisions.find(x=>x.id===id),yes=el.dataset.i==='0';d.state=yes?'已确认':'已拒绝';d.result=yes?('按 AI 建议执行：'+d.advice):'用户拒绝，按原约束维持';S.history.unshift({...d});S.decisions=S.decisions.filter(x=>x.id!==id);render();break;}
-  case 'newTask':S.modal={type:'newTask',title:'新建任务 · 自然语言提交'};renderModal();break;
+  case 'newTask':S.modal={type:'newTask',title:'新建任务 · 进入待分配队列'};renderModal();break;
   case 'createTask':{const txt=$('#ntText').value.trim();if(!txt)return;
-   const auto=!/(工作流|按流程|审批流程)/.test(txt);
-   S.tasks.unshift({id:'TASK-0'+(28+S.tasks.length-4),name:txt.slice(0,28),kind:'独立任务',project:'新建任务',status:'waiting',prog:10,
-    owner:auto?'AI 自主执行':'总协调角色',roles:[],mode:auto?'auto':'flow',workflow:auto?null:'WF-COLLAB-001 V1.4',goal:txt,
-    updated:'刚刚',children:[],parent:null,units:[],usages:[],
-    report:'AI 已接收任务并初步规划：'+(auto?'按自主执行处理，交付结果与简要总结。':'按指定工作流协作执行。'),
-    adjust:'无',deliver:[],testNote:'尚未执行，无测试记录'});
-   S.modal=null;S.view='tasks';S.taskId=S.tasks[0].id;S.taskTab='overview';render();break;}
+   const channel=$('#ntChannel')?$('#ntChannel').value:'workspace',project=$('#ntProject')?$('#ntProject').value:'';
+   const id='TASK-NEW-'+String(Date.now()).slice(-6);
+   S.tasks.unshift({id:id,name:txt.slice(0,32),kind:'独立任务',project:project,status:'unassigned',prog:0,owner:'待分配',assignee:'',executionChannel:channel,executionPath:'',assignmentNote:'',roles:[],mode:'manual',workflow:null,goal:txt,updated:'刚刚',children:[],parent:null,units:[],usages:[],report:'任务已创建，等待用户分派；当前没有自动启动执行。',adjust:'无',deliver:[],testNote:'尚未执行；提交交付物后由独立测试角色评估'});
+   S.modal=null;S.view='tasks';S.taskId=id;S.taskTab='plan';render();break;}
   case 'newSug':S.modal={type:'newSug',src:id,title:'从任务 '+id+' 创建改进建议',
    pro:'在 '+id+' 执行过程中发现：',chg:'建议优化关联资产'};renderModal();break;
   case 'createSug':createSug(el.dataset.src);break;
+  case 'assignTask':S.modal={type:'assignTask',id,title:'分派任务 · '+id};renderModal();break;
+  case 'confirmAssign':{const t=findTask(id),target=$('#asTarget').value,path=$('#asPath').value.trim(),note=$('#asNote').value.trim();t.assignee=target;t.owner=target;t.executionPath=path;t.assignmentNote=note;t.executionChannel=target.includes('API')?'api':'workspace';t.status='assigned';t.updated='刚刚';t.report='已由用户分派给 '+target+'；等待执行方接手并回报。';S.modal=null;S.toast='已记录分派对象。Demo 不会实际启动外部 AI 或 API 调用。';render();break;}
   case 'closeModal':S.modal=null;renderModal();break;
   case 'demoToggle':if(S.demo.on)stopDemo();else startDemo();break;
   case 'demoPrev':gotoDemo(S.demo.i-1);break;
