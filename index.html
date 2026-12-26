@@ -997,7 +997,7 @@ function renderModal(){
  }
  if(m.type==='assignTask'){
   const t=findTask(m.id);
-  body='<div class="notice info">这里只记录你选择的执行方，不会在 Demo 中真的启动外部 AI 或调用 API。</div><div class="field"><label>执行方</label><select id="asTarget"><option>豆包工作（项目目录交接）</option><option>其他外部 AI（项目目录交接）</option><option>API 执行通道（按需启用）</option></select></div><div class="field"><label>项目目录 / 工作位置（可选）</label><input id="asPath" placeholder="例如：AI Organization OS 项目目录"></div><div class="field"><label>交接说明（可选）</label><textarea id="asNote" placeholder="读取任务说明，按要求修改项目文件，完成后提交变更与执行回报"></textarea></div>';
+  body='<div class="notice info">这里只记录你选择的执行方，不会在 Demo 中真的启动外部 AI 或调用 API。</div><div class="field"><label>执行方</label><select id="asTarget"><option '+(t.executionChannel!=='api'?'selected':'')+'>豆包工作（项目目录交接）</option><option>其他外部 AI（项目目录交接）</option><option '+(t.executionChannel==='api'?'selected':'')+'>API 执行通道（按需启用）</option></select></div><div class="field"><label>项目目录 / 工作位置（可选）</label><input id="asPath" placeholder="例如：AI Organization OS 项目目录"></div><div class="field"><label>交接说明（可选）</label><textarea id="asNote" placeholder="读取任务说明，按要求修改项目文件，完成后提交变更与执行回报"></textarea></div>';
   foot='<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="confirmAssign" data-id="'+t.id+'">确认分派</button>';
  }
  if(m.type==='newSug'){
