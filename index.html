@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Organization OS · Public Demo V1.5</title>
+<title>AI Organization OS · Public Demo V1.6</title>
 <style>
 :root{
  --bg:#f5f7fa;--surface:#fff;--surface-2:#fafbfc;--line:#e5e9f0;--line-2:#eef1f6;
@@ -330,7 +330,7 @@ function buildSkills(){
  ];
 }
 function buildAssets(){
- const T=(id,type,name,ver,status,content,src,note)=>({id,type,name,ver,status,content,src,note,real:!!src});
+ const T=(id,type,name,ver,status,content,src,note)=>({id,type,name,ver,status,content,src,note,real:!!src,pendingChange:id==='WF-RESEARCH-001'?'AI 建议在现有“资料来源搜集与核验”之后新增“用户反馈搜集”节点，补齐社区评价覆盖；其余步骤顺序不变。':(status==='待审核修改'||status==='待审核'?note:''),pendingContent:id==='WF-RESEARCH-001'?'# WF-RESEARCH-001 行业研究工作流 · V1.4（待审核草稿）\n\n1. 明确研究目标与范围\n2. 资料来源搜集与核验\n3. 用户反馈搜集（新增）：补充社区讨论、用户评价和一线使用反馈，并标注样本范围与可信度\n4. 结构化分析比较\n5. 形成研究报告\n6. 独立检查引用与结论\n\n变更原因：原流程缺少用户侧证据，导致研究结论偏向官方资料。':null});
  return [
   T('ROLE-ORG-001','Role','全局协作主入口','V1.6','正常使用',realContent('AGENTS','# 全局入口\n示意内容'),null,'示意 · 公开 Demo 内容'),
   T('ROLE-DEV-001','Role','开发工程师','V1.2','正常使用','# ROLE-DEV-001 开发工程师 · v1.2\n\n## 角色定位\n负责授权范围内的软件开发工作。\n\n## 核心职责\n1. 分析需求与现有代码结构。\n2. 制定开发方案并在授权范围内实施。\n3. 编写单元测试与开发自测。\n4. 提交交付与测试材料。\n\n## 工作约束\n未经授权不得修改正式组织资产；不得自行批准最终验收。\n\n> Demo 示意内容，用于展示角色资产原文结构。',null,'Demo 示意 · 角色定义原文'),
@@ -784,6 +784,7 @@ function renderAssetDetail(a){
 }
 function assetContent(a,sug){
  const head=`<div class="stepper"><span>1 选择修改方式</span><span>2 形成修改草稿</span><span>3 查看差异</span><span>4 确认修改</span><span>5 记录新版本</span></div>`;
+ const reviewPanel=['待审核修改','待审核'].includes(a.status)?`<div class="card" style="margin-bottom:12px"><div class="card-h"><h3>待审核修改详情</h3>${tag(a.status,'t-wait')}<span class="sp"></span><span class="mono">当前正式版本 ${esc(a.ver||'—')}</span></div><div class="card-b"><div class="kv"><div class="k">修改原因 / 说明</div><div>${esc(a.pendingChange||a.note||'待补充修改原因')}</div><div class="k">影响范围</div><div>${a.type==='Workflow'?'影响引用该工作流的后续研究任务；需检查新增节点的输入、输出与执行顺序。':'请结合该资产的引用关系判断影响范围。'}</div><div class="k">审核要求</div><div>先查看下方正式版本与待审核草稿差异；未审核前不覆盖正式版本。</div></div>${a.pendingContent?`<div style="margin-top:12px;font-weight:650">正式版本与待审核草稿差异</div>${diffLines(a.content,a.pendingContent)}`:'<div class="notice warn" style="margin-top:10px">当前资产只有待审核标记，尚未提供可对比的草稿正文；需补齐修改草稿后才能审核。</div>'}</div></div>`:'';
  let body='';
  if(S.editMode){
   body=`<div class="card"><div class="card-h"><h3>人工直接编辑</h3><span class="sub">修改先进入草稿，不直接覆盖正式版本</span></div><div class="card-b">
@@ -798,7 +799,7 @@ function assetContent(a,sug){
   body=`<div class="card"><div class="card-h"><h3>资产原文</h3><span class="sub">${a.src?'文件：'+esc(a.src):'Demo 示意原文'} · 完整内容，不是自动生成摘要</span><span class="sp"></span><button class="btn btn-sm btn-ghost" data-act="toggleRaw">${S.rawMode?'渲染视图':'原始 Markdown'}</button></div>
    <div class="card-b">${S.rawMode?`<pre class="md" style="white-space:pre-wrap">${esc(a.content)}</pre>`:`<div class="md">${mdRender(a.content)}</div>`}</div></div>`;
  }
- return head + (sug.length?`<div class="notice purple">关联待审核建议：${sug.map(s=>`<span class="link" data-act="openSug" data-id="${s.id}">${esc(s.title)}</span>`).join('、')} · <button class="btn btn-sm" data-act="previewSug" data-id="${sug[0].id}">对比 AI 建议修改版本</button></div>`:'') + body
+ return head + reviewPanel + (sug.length?`<div class="notice purple">关联待审核建议：${sug.map(s=>`<span class="link" data-act="openSug" data-id="${s.id}">${esc(s.title)}</span>`).join('、')} · <button class="btn btn-sm" data-act="previewSug" data-id="${sug[0].id}">对比 AI 建议修改版本</button></div>`:'') + body
  + `<div class="card" style="margin-top:14px"><div class="card-h"><h3>AI 修改正式资产的授权规则</h3></div><table><thead><tr><th style="width:240px">操作</th><th>默认规则</th></tr></thead><tbody>
  ${[['AI 阅读资产','按读取权限执行'],['AI 提出修改建议','允许'],['AI 创建修改草稿','允许'],['AI 修改正式资产','必须有明确授权'],['AI 提交正式版本','按授权和审批规则执行'],['AI 删除正式资产','必须单独授权']].map(x=>`<tr><td>${x[0]}</td><td>${x[1].includes('允许')?tag(x[1],'t-done'):tag(x[1],'t-wait')}</td></tr>`).join('')}
  </tbody></table></div>`
