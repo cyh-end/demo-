@@ -711,8 +711,8 @@ function renderOrg(){
   <button class="tab ${S.orgTab==='governance'?'active':''}" data-act="orgTab" data-k="governance">运行治理与独立性</button>
  </div></div>
  <div class="grid g12" style="margin-top:14px">
-  <div class="card"><div class="card-h"><h3>全部角色</h3><span class="sub">治理管理角色 + 业务执行角色</span></div>
-   ${S.roles.map(x=>`<div class="list-row" style="background:${x.id===r.id?'var(--primary-soft)':'transparent'}" data-act="openRole" data-id="${x.id}"><div class="row-main"><div class="row-t">${esc(x.name)} ${tag(x.id.includes('ORG')||x.id.includes('IMPROVE')?'治理 / 管理':'业务 / 专业执行','t-plain')} ${tag(x.status,'t-done')}</div><div class="row-s mono">${x.id} · ${x.ver}</div></div></div>`).join('')}
+  <div class="card"><div class="card-h"><h3>全部角色</h3><span class="sub">治理管理角色 + 业务执行角色</span><span class="sp"></span><button class="btn btn-sm btn-primary" data-act="newRole">＋ 新建角色</button></div>
+   ${S.roles.map(x=>`<div class="list-row" style="background:${x.id===r.id?'var(--primary-soft)':'transparent'}" data-act="openRole" data-id="${x.id}"><div class="row-main"><div class="row-t">${esc(x.name)} ${tag(x.category||(x.id.includes('ORG')||x.id.includes('IMPROVE')?'治理管理':'业务执行'),'t-plain')} ${tag(x.status,'t-done')}</div><div class="row-s mono">${x.id} · ${x.ver}</div></div></div>`).join('')}
   </div>
   <div class="card"><div class="card-h"><h3>${esc(r.name)}</h3><span class="mono">${r.id} · ${r.ver}</span>${tag(r.status,'t-done')}<span class="sp"></span><button class="btn btn-sm btn-primary" data-act="editRole" data-id="${r.id}">配置能力与权限</button></div>
    <div class="card-b">
@@ -1045,9 +1045,18 @@ function renderModal(){
    <div class="field"><label>关联目标资产</label><select id="nsAsset">${S.assets.map(a=>`<option value="${a.id}">${a.id} · ${esc(a.name)}</option>`).join('')}</select></div>`;
   foot=`<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="createSug" data-src="${m.src}">提交建议</button>`;
  }
+ if(m.type==='newRole'){
+  body=`<div class="field"><label>角色名称</label><input id="nrName" placeholder="例如：图文制作专家"></div>
+   <div class="field"><label>角色类别</label><select id="nrCategory"><option value="业务执行">业务执行角色</option><option value="治理管理">治理 / 管理角色</option><option value="质量评估">质量 / 测试角色</option></select></div>
+   <div class="field"><label>职责说明</label><textarea id="nrDuty" placeholder="负责什么工作、交付什么结果、有哪些边界"></textarea></div>
+   <div class="field"><label>能力标签（逗号分隔）</label><textarea id="nrAbilities" placeholder="如：图文排版、视觉规范执行、素材检查"></textarea></div>
+   <div class="notice info">创建后会同时登记为 Role 资产，并出现在组织管理和全部资产中。权限默认设为「需授权」，后续可在角色详情中配置。</div>`;
+  foot=`<button class="btn" data-act="closeModal">取消</button><button class="btn btn-primary" data-act="createRole">创建角色</button>`;
+ }
  if(m.type==='roleEdit'){
   const r=findRole(m.id);
-  body=`<div class="field"><label>角色职责说明</label><textarea id="reDuty">${esc(r.duty||'')}</textarea></div>
+  body=`<div class="field"><label>角色类别</label><select id="reCategory"><option value="业务执行" ${(r.category||'业务执行')==='业务执行'?'selected':''}>业务执行角色</option><option value="治理管理" ${r.category==='治理管理'?'selected':''}>治理 / 管理角色</option><option value="质量评估" ${r.category==='质量评估'?'selected':''}>质量 / 测试角色</option></select></div>
+   <div class="field"><label>角色职责说明</label><textarea id="reDuty">${esc(r.duty||'')}</textarea></div>
    <div class="field"><label>能力标签（会什么，逗号分隔）</label><textarea id="reAb">${esc(r.abilities.join('，'))}</textarea></div>
    <div class="field"><label>可读取的资产 / 目录范围（逗号分隔）</label><textarea id="reRead">${esc((r.read||[]).join('，'))}</textarea></div>
    <div class="field"><label>可调用的 Skill / Component / Workflow（逗号分隔）</label><textarea id="reCall">${esc((r.call||[]).join('，'))}</textarea></div>
@@ -1187,9 +1196,11 @@ document.addEventListener('click',e=>{
   case 'taskTab':S.taskTab=k;render();break;
   case 'openRole':stopDemoSilent();S.view='org';S.orgTab='roles';S.roleId=id;render();break;
   case 'orgTab':S.orgTab=k;render();break;
+  case 'newRole':S.modal={type:'newRole',title:'新建组织角色'};renderModal();break;
+  case 'createRole':{const name=($('#nrName').value||'').trim();if(!name){S.toast='请填写角色名称';renderModal();break;}const n=S.roles.filter(x=>x.id.startsWith('ROLE-NEW-')).length+1,rid='ROLE-NEW-'+String(n).padStart(3,'0'),category=$('#nrCategory').value,duty=$('#nrDuty').value.trim(),abilities=$('#nrAbilities').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);const perms={};PERM_ROWS.forEach(([label,key])=>perms[key]='cond');const role={id:rid,name,category,ver:'V1.0',status:'待配置',duty,abilities,read:[],call:[],forbid:[],perms,verify:'待配置测试与验收边界',assets:1,tasks:0,risk:'新角色，权限尚待配置'};S.roles.push(role);S.assets.push({id:rid,type:'Role',name,ver:'V1.0',status:'待配置',func:duty||'待补充职责说明',note:'组织管理新建的 Role 资产',content:'# '+rid+' '+name+'\\n\\n## 角色类别\\n'+category+'\\n\\n## 职责\\n'+duty+'\\n\\n## 能力\\n'+abilities.join('、')+'\\n\\n## 权限\\n默认需授权，待组织管理员配置。',src:'组织管理创建'});S.roleId=rid;S.modal=null;S.view='org';S.orgTab='roles';S.toast='已创建角色并登记为 Role 资产；所有操作权限默认需授权。';render();break;}
   case 'editRole':S.modal={type:'roleEdit',id,title:'配置角色能力与权限'};renderModal();break;
-  case 'saveRole':{const r=findRole(id);r.duty=$('#reDuty').value.trim();r.abilities=$('#reAb').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);r.read=$('#reRead').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);r.call=$('#reCall').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
-   document.querySelectorAll('[data-perm]').forEach(s=>{r.perms[s.dataset.perm]=s.value;});S.modal=null;render();break;}
+  case 'saveRole':{const r=findRole(id);r.category=$('#reCategory').value;r.duty=$('#reDuty').value.trim();r.abilities=$('#reAb').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);r.read=$('#reRead').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);r.call=$('#reCall').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+   document.querySelectorAll('[data-perm]').forEach(s=>{r.perms[s.dataset.perm]=s.value;});const roleAsset=findAsset(r.id);if(roleAsset){roleAsset.name=r.name;roleAsset.func=r.duty;roleAsset.ver=r.ver;roleAsset.content='# '+r.id+' '+r.name+'\\n\\n## 角色类别\\n'+r.category+'\\n\\n## 职责\\n'+r.duty+'\\n\\n## 能力\\n'+r.abilities.join('、')+'\\n\\n## 可读取范围\\n'+r.read.join('、')+'\\n\\n## 可调用资产\\n'+r.call.join('、')+'\\n\\n## 权限配置\\n'+PERM_ROWS.map(([n,k])=>n+'：'+PERM[r.perms[k]][0]).join('\\n');}S.modal=null;render();break;}
   case 'openAsset':stopDemoSilent();S.view='assets';S.assetId=id;S.assetTab='content';S.skillTab='info';S.editMode=false;S.diffMode=false;S.rawMode=false;render();break;
   case 'backAssets':S.assetId=null;render();break;
   case 'backSkillList':S.assetType='Component';S.skillView=true;S.assetId=null;S.assetTab='content';render();break;
