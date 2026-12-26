@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Organization OS · 产品 Demo V1.3</title>
+<title>AI Organization OS · Public Demo V1.4</title>
 <style>
 :root{
  --bg:#f5f7fa;--surface:#fff;--surface-2:#fafbfc;--line:#e5e9f0;--line-2:#eef1f6;
@@ -205,6 +205,7 @@ tbody tr:hover{background:#fafbff}
 .mini-stat b{color:var(--text);font-size:13px}
 .badge-real{background:var(--green-soft);color:var(--green);border:1px solid #b8ecd2;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:650}
 .badge-norm{background:var(--orange-soft);color:var(--orange);border:1px solid #ffe0ad;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:650}
+.quick-mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:150;display:flex;justify-content:flex-end}.quick-drawer{width:min(520px,92vw);height:100%;background:var(--surface);box-shadow:-12px 0 36px rgba(20,35,65,.18);display:flex;flex-direction:column}.quick-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.quick-head strong{font-size:15px;flex:1}.quick-body{padding:18px 20px;overflow:auto;flex:1}.quick-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}.quick-kv{display:grid;grid-template-columns:100px 1fr;gap:9px 12px;font-size:12px}.quick-kv .k{color:var(--text-3)}
 @media(max-width:1100px){.g5,.g4{grid-template-columns:repeat(2,1fr)}.g21,.g12,.g3{grid-template-columns:1fr}.parallel-wrap{grid-template-columns:1fr}}
 </style>
 </head>
@@ -227,6 +228,8 @@ tbody tr:hover{background:#fafbff}
    <div class="top-title" id="topTitle">工作总览</div>
    <div class="top-crumb" id="topCrumb"></div>
    <div class="top-spacer"></div>
+   <input id="globalSearch" placeholder="搜索项目、任务、角色、资产…" style="width:220px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface-2);font-size:12px">
+   <button class="btn" data-act="decisions">待处理中心</button>
    <button class="btn" data-act="newTask">＋ 新建任务</button>
    <button class="btn btn-demo" data-act="demoToggle">▶ 一键演示</button>
   </header>
@@ -264,39 +267,39 @@ function buildSkills(){
  return [
   K({id:'SKL-001',name:'需求澄清与方案整理',ver:'V2.1',status:'正式',
    func:'把模糊需求整理成需求基线、待决策点与双视角方案',scene:'产品开发、复杂改造类任务',
-   source:'用户创建',scope:'组织级',creator:'小陈',created:'2026-10-12',updated:'2026-12-20',lastCall:'今天 18:30',calls:12,recent30:8,tasks:4,success:'12 / 12（有执行回报依据）',
+   source:'用户创建',scope:'组织级',creator:'演示管理员',created:'2026-10-12',updated:'2026-12-20',lastCall:'今天 18:30',calls:12,recent30:8,tasks:4,success:'12 / 12（有执行回报依据）',
    risk:'无',
    relations:{roles:['ROLE-DEV-001','ROLE-RES-001'],workflows:['WF-COLLAB-001'],tasks:['TASK-024','TASK-024-A'],components:['CMP-001'],project:'AI Organization OS'},
    perms:{read:['ROLE-DEV-001','ROLE-RES-001','ROLE-TEST-001'],call:['ROLE-DEV-001','ROLE-RES-001'],create:['Owner'],modify:['Owner'],audit:['Owner']},
-   versions:[{ver:'V2.1',time:'2026-12-20',who:'小陈',why:'补充待决策点选择题规则',summary:'新增「待决策点用选择题」',task:'TASK-024',commit:'sim-skl001-02'},
-             {ver:'V2.0',time:'2026-11-08',who:'小陈',why:'合并需求复述与方案整理',summary:'重构执行步骤',task:'—',commit:'sim-skl001-01'}],
+   versions:[{ver:'V2.1',time:'2026-12-20',who:'演示管理员',why:'补充待决策点选择题规则',summary:'新增「待决策点用选择题」',task:'TASK-024',commit:'sim-skl001-02'},
+             {ver:'V2.0',time:'2026-11-08',who:'演示管理员',why:'合并需求复述与方案整理',summary:'重构执行步骤',task:'—',commit:'sim-skl001-01'}],
    callLogs:[{task:'TASK-024',unit:'EU-101',ver:'V2.1',time:'今天 18:30',evl:'verified',result:'已完成'},
              {task:'TASK-024-A',unit:'EU-201',ver:'V2.1',time:'今天 17:12',evl:'cited',result:'已完成'}],
    content:'# SKL-001 需求澄清与方案整理 · V2.1\n\n## 完整执行说明\n先复述理解，列现状差距与待决策点；确认后出双视角方案，不直接写代码。\n\n## 输入要求\n- 用户原始需求\n- 相关项目现状文档与规范\n\n## 执行方法\n1. 先复述目标、场景、成功标准、边界，列歧义点与假设\n2. 对照现有设计列已完成、未完成、仍是占位、待决策点\n3. 待决策点用 A/B 选择题，附推荐项和理由\n4. 确认后输出产品视角与技术视角方案\n\n## 输出要求\n- 需求基线\n- 待决策点清单\n- 双视角方案与影响范围\n\n## 使用限制\n- 简单可逆小改可跳过澄清\n- 不得自行批准最终验收\n\n> Demo 模拟内容；结构参考现有协作规范。'}),
   K({id:'SKL-002',name:'行业资料检索与核验',ver:'V1.4',status:'正式',
    func:'搜集公开资料、核对来源可信度并形成结构化比较',scene:'行业研究、竞品分析',
-   source:'用户创建',scope:'组织级',creator:'小陈',created:'2026-11-02',updated:'2026-12-18',lastCall:'昨天 15:20',calls:9,recent30:6,tasks:3,success:'7 / 9 有引用依据',
+   source:'用户创建',scope:'组织级',creator:'演示管理员',created:'2026-11-02',updated:'2026-12-18',lastCall:'昨天 15:20',calls:9,recent30:6,tasks:3,success:'7 / 9 有引用依据',
    risk:'社区评价覆盖不足，见 SUG-001',
    relations:{roles:['ROLE-RES-001'],workflows:['WF-RESEARCH-001'],tasks:['TASK-025'],components:['CMP-001','CMP-002'],project:'行业研究'},
    perms:{read:['ROLE-RES-001','ROLE-TEST-001'],call:['ROLE-RES-001'],create:['Owner'],modify:['Owner'],audit:['Owner']},
-   versions:[{ver:'V1.4',time:'2026-12-18',who:'小陈',why:'增加来源分级',summary:'新增官方/媒体/社区三级标注',task:'TASK-025',commit:'sim-skl002-02'},
-             {ver:'V1.3',time:'2026-11-20',who:'小陈',why:'初版整理',summary:'建立检索与核验步骤',task:'—',commit:'sim-skl002-01'}],
+   versions:[{ver:'V1.4',time:'2026-12-18',who:'演示管理员',why:'增加来源分级',summary:'新增官方/媒体/社区三级标注',task:'TASK-025',commit:'sim-skl002-02'},
+             {ver:'V1.3',time:'2026-11-20',who:'演示管理员',why:'初版整理',summary:'建立检索与核验步骤',task:'—',commit:'sim-skl002-01'}],
    callLogs:[{task:'TASK-025',unit:'自主执行',ver:'V1.4',time:'昨天 15:20',evl:'declared',result:'已完成，组件调用未验证'},
              {task:'TASK-025',unit:'自主执行',ver:'V1.3',time:'11-28 10:05',evl:'cited',result:'已完成'}]}),
   K({id:'SKL-003',name:'小红书内容选题与成稿',ver:'V1.2',status:'正式',
    func:'从职业与 AI 心得中选题、搭结构、写初稿并自检可读性',scene:'内容生产',
-   source:'用户创建',scope:'组织级',creator:'小陈',created:'2026-11-15',updated:'2026-12-12',lastCall:'12-12 20:10',calls:6,recent30:4,tasks:2,success:'6 / 6 有交付文件',
+   source:'用户创建',scope:'组织级',creator:'演示管理员',created:'2026-11-15',updated:'2026-12-12',lastCall:'12-12 20:10',calls:6,recent30:4,tasks:2,success:'6 / 6 有交付文件',
    risk:'无',
    relations:{roles:['ROLE-RES-001'],workflows:[],tasks:[],components:['CMP-002'],project:'小红书内容'},
    perms:{read:['ROLE-RES-001'],call:['ROLE-RES-001'],create:['Owner'],modify:['Owner'],audit:['Owner']},
-   versions:[{ver:'V1.2',time:'2026-12-12',who:'小陈',why:'加入说人话自检',summary:'新增可读性检查',task:'—',commit:'sim-skl003-02'}]}),
+   versions:[{ver:'V1.2',time:'2026-12-12',who:'演示管理员',why:'加入说人话自检',summary:'新增可读性检查',task:'—',commit:'sim-skl003-02'}]}),
   K({id:'SKL-004',name:'广告投放口径梳理',ver:'V1.0',status:'项目级',
    func:'梳理投放指标定义、归因窗口与常见误区',scene:'广告产品项目',
-   source:'用户创建',scope:'广告产品项目',creator:'小陈',created:'2026-12-03',updated:'2026-12-18',lastCall:'今天 18:02',calls:3,recent30:3,tasks:1,success:'初稿已提交，待确认口径',
+   source:'用户创建',scope:'广告产品项目',creator:'演示管理员',created:'2026-12-03',updated:'2026-12-18',lastCall:'今天 18:02',calls:3,recent30:3,tasks:1,success:'初稿已提交，待确认口径',
    risk:'归因窗口需用户确认',
    relations:{roles:['ROLE-RES-001'],workflows:[],tasks:['TASK-026'],components:[],project:'广告产品'},
    perms:{read:['ROLE-RES-001'],call:['ROLE-RES-001'],create:['Owner'],modify:['Owner'],audit:['Owner']},
-   versions:[{ver:'V1.0',time:'2026-12-03',who:'小陈',why:'首次建立',summary:'定义口径梳理步骤',task:'TASK-026',commit:'sim-skl004-01'}]}),
+   versions:[{ver:'V1.0',time:'2026-12-03',who:'演示管理员',why:'首次建立',summary:'定义口径梳理步骤',task:'TASK-026',commit:'sim-skl004-01'}]}),
   K({id:'SKL-005',name:'代码模块独立验收准备',ver:'V0.1-draft',status:'待审核',
    func:'按锁定用例为开发模块准备独立验收清单与证据模板',scene:'项目型开发验收',
    source:'AI 创建',scope:'组织级（待审核）',creator:'AI 自动创建',created:'今天 19:35',updated:'今天 19:35',lastCall:'—',calls:0,recent30:0,tasks:0,success:'暂无调用',
@@ -320,11 +323,11 @@ function buildSkills(){
    versions:[{ver:'V0.2',time:'2026-12-19',who:'AI 自动创建',why:'单次任务临时生成',summary:'临时使用，未纳入正式库',task:'TASK-025',commit:'未提交'}]}),
   K({id:'SKL-008',name:'历史开篇优化方法',ver:'V1.0',status:'已归档',
    func:'优化技术文章开篇的可读性与结论前置',scene:'历史内容生产',
-   source:'历史迁移',scope:'历史归档',creator:'小陈',created:'2026-09-08',updated:'2026-11-30',lastCall:'11-30 09:40',calls:5,recent30:0,tasks:2,success:'5 / 5 有交付',
+   source:'历史迁移',scope:'历史归档',creator:'演示管理员',created:'2026-09-08',updated:'2026-11-30',lastCall:'11-30 09:40',calls:5,recent30:0,tasks:2,success:'5 / 5 有交付',
    risk:'原始路径：豆包工作/Skills/开篇优化/；保留历史版本，不删除原文件',
    relations:{roles:['ROLE-RES-001'],workflows:[],tasks:[],components:[],project:'历史项目'},
    perms:{read:['ROLE-RES-001'],call:[],create:['Owner'],modify:['Owner'],audit:['Owner']},
-   versions:[{ver:'V1.0',time:'2026-09-08',who:'小陈',why:'历史版本归档',summary:'保留原始路径与来源',task:'—',commit:'sim-skl008-01'}]})
+   versions:[{ver:'V1.0',time:'2026-09-08',who:'演示管理员',why:'历史版本归档',summary:'保留原始路径与来源',task:'—',commit:'sim-skl008-01'}]})
  ];
 }
 function buildAssets(){
@@ -479,9 +482,9 @@ function initialState(){
     newContent:'',reason:'需补充分级规则与示例后再审核。'}
   ],
   commits:[
-   {id:'a3f91c2',asset:'STD-001',from:'V2.1',to:'V2.2',who:'小陈',time:'2026-12-25 11:20',why:'新增「说人话」章节',task:'—',approver:'小陈'},
-   {id:'7b20e84',asset:'ROLE-ORG-001',from:'V1.5',to:'V1.6',who:'小陈',time:'2026-12-26 17:50',why:'补充能力真实性四档标注',task:'TASK-024',approver:'小陈'},
-   {id:'9d4c015',asset:'WF-COLLAB-001',from:'V1.3',to:'V1.4',who:'小陈',time:'2026-12-24 23:06',why:'明确需求澄清前置与确认阈值',task:'—',approver:'小陈'}
+   {id:'a3f91c2',asset:'STD-001',from:'V2.1',to:'V2.2',who:'演示管理员',time:'2026-12-25 11:20',why:'新增「说人话」章节',task:'—',approver:'演示管理员'},
+   {id:'7b20e84',asset:'ROLE-ORG-001',from:'V1.5',to:'V1.6',who:'演示管理员',time:'2026-12-26 17:50',why:'补充能力真实性四档标注',task:'TASK-024',approver:'演示管理员'},
+   {id:'9d4c015',asset:'WF-COLLAB-001',from:'V1.3',to:'V1.4',who:'演示管理员',time:'2026-12-24 23:06',why:'明确需求澄清前置与确认阈值',task:'—',approver:'演示管理员'}
   ],
   usages:[
    {asset:'STD-001',task:'TASK-024',unit:'EU-101',cnt:3,evl:'verified',time:'今天 19:12',ver:'V2.2'},
@@ -499,9 +502,9 @@ function initialState(){
    perm:[['文件系统读取范围','规范约束','禁止读取未授权目录','真实权限控制未具备'],
          ['正式资产修改','规范约束','需 Owner 审批 + Git commit','真实权限控制未具备'],
          ['只读挂载 / 工具白名单','规划中','需执行环境配合','当前环境无法验证']],
-   change:[['a3f91c2','STD-001','V2.1 → V2.2','新增「说人话」章节','小陈'],
-           ['7b20e84','ROLE-ORG-001','V1.5 → V1.6','补充能力真实性四档标注','小陈'],
-           ['9d4c015','WF-COLLAB-001','V1.3 → V1.4','明确需求澄清前置','小陈']]
+   change:[['a3f91c2','STD-001','V2.1 → V2.2','新增「说人话」章节','演示管理员'],
+           ['7b20e84','ROLE-ORG-001','V1.5 → V1.6','补充能力真实性四档标注','演示管理员'],
+           ['9d4c015','WF-COLLAB-001','V1.3 → V1.4','明确需求澄清前置','演示管理员']]
   },
   skillView:false, skillFilter:'全部', skillSearch:'', skillTab:'info',
   migrateTab:'list', migrateFilter:'全部', toast:'',
@@ -555,51 +558,23 @@ const statCard = (k,v,d,icon,color)=>`<div class="card stat ${color}"><div><div 
 
 /* ============ 视图 1：工作总览 ============ */
 function renderHome(){
- const all=S.tasks, run=all.filter(t=>t.status==='running').length, done=all.filter(t=>t.status==='done').length;
- const pend=S.decisions.filter(d=>d.state==='待处理').length, sugPend=S.suggestions.filter(s=>s.state==='待审核').length;
- const avg=Math.round(all.reduce((a,t)=>a+t.prog,0)/all.length);
- const key=findTask('TASK-024');
- return `<div class="sec-title">管理驾驶舱</div><div class="sec-desc">只看整体、待处理和交付；角色代码、工具参数、底层日志不进首页。以下为 Demo 示意数据。</div>
- <div class="grid g5" style="margin-bottom:15px">
-  ${statCard('运行中',run,'当前推进中的任务','▶','s-blue')}
-  ${statCard('全部任务',all.length,'含父子与独立任务','▤','s-purple')}
-  ${statCard('进行中',run,'按状态汇总','◐','s-blue')}
-  ${statCard('已完成',done,'含已验收交付','✓','s-green')}
-  ${statCard('待我处理',pend,'决策 / 审核 / 验收','!','s-orange')}
- </div>
- <div class="grid g21" style="margin-bottom:15px">
-  <div class="card"><div class="card-h"><h3>当前重点任务</h3><span class="sub">总体完成 ${avg}% · 按执行单元与验收门禁计算</span></div>
-   <div class="card-b"><div class="prog"><div class="prog-f" style="width:${avg}%"></div></div>
-    <div class="task-line" data-act="openTask" data-id="${key.id}" style="padding:12px 0 0">
-     <div class="task-top"><span class="task-title">${key.name}</span>${tag('父任务','t-project')}${tag(ST[key.status][0],ST[key.status][1])}</div>
-     <div class="task-meta">执行 ${key.units.length} 个执行单元，已完成 ${key.units.filter(u=>u.state==='done').length} 个 · 3 个子任务 · 更新于 ${key.updated}</div>
-     <div class="prog"><div class="prog-f" style="width:${key.prog}%"></div></div>
-     <div class="prog-row"><span>当前：${key.units.find(u=>u.state==='running')?.name||'—'}</span><b>${key.prog}%</b></div>
-    </div>
-   </div></div>
-  <div class="card"><div class="card-h"><h3>需要你处理</h3><span class="sp"></span><button class="btn btn-sm btn-ghost" data-act="decisions">全部决策 →</button></div>
-   ${S.decisions.filter(d=>d.state==='待处理').map(d=>`<div class="list-row" data-act="decisions"><span class="dot orange"></span><div class="row-main"><div class="row-t">${tag(d.type,'t-wait')} ${esc(d.title)}</div><div class="row-s">来源 ${esc(d.src)} · ${esc(d.ask)}</div></div></div>`).join('')}
-  </div>
- </div>
- <div class="grid g3" style="margin-bottom:15px">
-  <div class="card"><div class="card-h"><h3>最近交付</h3></div>
-   ${[['资产管理模块方案','今天 18:40'],['角色权限初步配置','昨天 17:05'],['任务执行报告','昨天 16:10']].map(x=>`<div class="list-row" data-act="openTask" data-id="TASK-024"><span class="dot green"></span><div class="row-main"><div class="row-t">${x[0]}</div><div class="row-s">${x[1]}</div></div></div>`).join('')}
-  </div>
-  <div class="card"><div class="card-h"><h3>AI 最近改进建议</h3><span class="sp"></span><button class="btn btn-sm btn-ghost" data-act="view" data-v="suggestions">进入建议中心 →</button></div>
-   ${S.suggestions.slice(0,3).map(s=>`<div class="list-row" data-act="openSug" data-id="${s.id}"><span class="dot purple"></span><div class="row-main"><div class="row-t">${esc(s.title)}</div><div class="row-s">${tag(s.state,s.state==='待审核'?'t-wait':'t-plain')} 关联 ${esc(s.asset)}</div></div></div>`).join('')}
-  </div>
-  <div class="card"><div class="card-h"><h3>异常提醒</h3></div>
-   <div class="list-row" data-act="view" data-v="system" data-tab="test"><span class="dot red"></span><div class="row-main"><div class="row-t">存在自我验证风险</div><div class="row-s">开发环境与验收环境未隔离，需独立测试角色复核</div></div></div>
-   <div class="list-row" data-act="view" data-v="assets" data-type="Workflow" data-id="WF-RESEARCH-001"><span class="dot orange"></span><div class="row-main"><div class="row-t">${sugPend} 条资产修改待审核</div><div class="row-s">WF-RESEARCH-001 v1.3 有待审核优化建议</div></div></div>
-  </div>
- </div>
- <div class="notice info">决策中心已作为本页「需要你处理」入口，同时保留独立决策列表。决策＝对当前任务做决定；改进建议＝优化组织资产或运行机制，两者不混在一起。</div>`;
+ const tasks=S.tasks||[]; const decisions=(S.decisions||[]).filter(x=>x.state==='待处理'); const suggestions=(S.suggestions||[]).filter(x=>x.state==='待审核');
+ const waiting=tasks.filter(t=>['waiting','checking','blocked'].includes(t.status)); const running=tasks.filter(t=>t.status==='running'); const done=tasks.filter(t=>t.status==='done');
+ const taskItems=waiting.slice(0,5).map(t=>'<div class="list-row" data-act="openTask" data-id="'+esc(t.id)+'"><span class="dot orange"></span><div class="row-main"><div class="row-t">'+esc(t.name)+'</div><div class="row-s">'+esc(t.project||'未归属项目')+' · '+esc(t.owner||'待分配')+' · '+esc((ST[t.status]||['待处理'])[0])+'</div></div></div>').join('');
+ const decisionItems=decisions.slice(0,5).map(d=>'<div class="list-row" data-act="decisions"><span class="dot orange"></span><div class="row-main"><div class="row-t">'+tag(d.type||'待决策','t-wait')+' '+esc(d.title)+'</div><div class="row-s">'+esc(d.src||'')+' · '+esc(d.ask||d.why||'等待用户处理')+'</div></div></div>').join('');
+ const suggestionItems=suggestions.slice(0,4).map(s=>'<div class="list-row" data-act="openSug" data-id="'+esc(s.id)+'"><span class="dot purple"></span><div class="row-main"><div class="row-t">'+esc(s.title)+'</div><div class="row-s">改进建议 · '+esc(s.asset||'待关联资产')+'</div></div></div>').join('');
+ const projects=[...new Set(tasks.map(t=>t.project).filter(Boolean))];
+ return '<div class="sec-title">工作总览</div><div class="sec-desc">先处理需要你决策、确认和验收的事项，再查看 AI 组织运行情况。以下数据为当前页面演示数据，实际接入后以事实源为准。</div>'+
+ '<div class="grid g4" style="margin-bottom:15px">'+statCard('待我处理',decisions.length+suggestions.length+waiting.length,'决策、审核、任务等待','!','s-orange')+statCard('待决策 / 确认',decisions.length,'需要用户给出明确意见','◇','s-purple')+statCard('执行中任务',running.length,'当前状态为执行中','▶','s-blue')+statCard('已完成任务',done.length,'按任务状态统计，不推算父子任务平均进度','✓','s-green')+'</div>'+
+ '<div class="grid g21" style="margin-bottom:15px"><div class="card"><div class="card-h"><h3>需要你处理</h3><span class="sp"></span><button class="btn btn-sm btn-primary" data-act="decisions">进入待处理中心 →</button></div>'+decisionItems+taskItems+suggestionItems+((!decisionItems&&!taskItems&&!suggestionItems)?'<div class="empty">当前没有待处理事项</div>':'')+'</div>'+
+ '<div class="card"><div class="card-h"><h3>组织运行状态</h3><span class="sub">按当前任务状态汇总</span></div><div class="card-b"><div class="grid g2"><div><div class="k">项目数量</div><div class="v">'+projects.length+'</div></div><div><div class="k">任务总数</div><div class="v">'+tasks.length+'</div></div><div><div class="k">执行中</div><div class="v">'+running.length+'</div></div><div><div class="k">阻塞 / 等待</div><div class="v">'+waiting.length+'</div></div></div><div class="notice info">总体完成情况不采用父任务与子任务简单平均。需要展示总体进度时，应以明确的任务统计口径和验收证据为基础。</div></div></div></div>'+
+ '<div class="grid g2"><div class="card"><div class="card-h"><h3>项目概览</h3></div>'+(projects.map(p=>'<div class="list-row"><div class="row-main"><div class="row-t">'+esc(p)+'</div><div class="row-s">'+tasks.filter(t=>t.project===p).length+' 个任务</div></div></div>').join('')||'<div class="empty">暂无项目数据</div>')+'</div><div class="card"><div class="card-h"><h3>最近交付与动态</h3></div>'+(done.slice(0,5).map(t=>'<div class="list-row" data-act="openTask" data-id="'+esc(t.id)+'"><span class="dot green"></span><div class="row-main"><div class="row-t">'+esc(t.name)+'</div><div class="row-s">'+esc(t.project||'')+' · 已完成</div></div></div>').join('')||'<div class="empty">暂无已完成任务记录</div>')+'</div></div>';
 }
 
 /* ============ 视图 2：项目与任务 ============ */
 function renderTasks(){
  if(!S.taskId){
-  const roots=S.tasks.filter(t=>!t.parent);
+  const roots=S.tasks.filter(t=>!t.parent); const projects=[...new Set(S.tasks.map(t=>t.project).filter(Boolean))]; const projectCards='<div class="grid g3" style="margin-bottom:14px">'+projects.map(p=>'<div class="card"><div class="card-b"><div class="row-t">'+esc(p)+'</div><div class="row-s">'+S.tasks.filter(t=>t.project===p).length+' 个关联任务</div></div></div>').join('')+'</div>';
   return `<div class="sec-title">项目与任务</div><div class="sec-desc">支持独立任务与父子任务；任务内部是执行单元（工作节点，不是角色或工具节点）。</div>
   <div class="card"><div class="card-h"><h3>任务列表</h3><span class="sub">共 ${S.tasks.length} 个 · 父子关系按实际需要建立</span></div>
    ${S.tasks.map(t=>`<div class="task-line" data-act="openTask" data-id="${t.id}">
@@ -692,12 +667,13 @@ function taskAccept(t){
  </div>`;
 }
 function renderDecisions(){
- const list=S.decTab==='pending'?S.decisions.filter(d=>d.state==='待处理'):S.history;
- return `<div class="sec-title">决策列表</div><div class="sec-desc">AI 对当前任务提交的待确认、待审批、待验收事项。处理完成后进入历史记录。</div>
- <div class="card"><div class="tabs"><button class="tab ${S.decTab==='pending'?'active':''}" data-act="decTab" data-k="pending">待我处理 <span class="cnt">${S.decisions.filter(d=>d.state==='待处理').length}</span></button><button class="tab ${S.decTab==='history'?'active':''}" data-act="decTab" data-k="history">历史决策 <span class="cnt">${S.history.length}</span></button></div>
- <table><thead><tr><th style="width:210px">事项标题</th><th style="width:90px">类型</th><th style="width:100px">来源</th><th>待决策内容 / 处理结果</th><th style="width:150px">操作</th></tr></thead><tbody>
- ${list.length?list.map(d=>`<tr><td style="font-weight:600">${esc(d.title)}<div class="row-s">${esc(d.why)}</div></td><td>${tag(d.type,'t-wait')}</td><td class="mono link" data-act="openTask" data-id="${d.src.startsWith('TASK')?d.src:'TASK-025'}">${esc(d.src)}</td><td>${esc(d.state==='待处理'?d.ask:d.result)}<div class="row-s">AI 建议：${esc(d.advice)}</div></td><td>${d.state==='待处理'?`<button class="btn btn-sm btn-primary" data-act="decide" data-id="${d.id}" data-i="0">确认建议</button> <button class="btn btn-sm" data-act="decide" data-id="${d.id}" data-i="1">拒绝</button>`:tag(d.state,'t-plain')}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">暂无事项</td></tr>'}
- </tbody></table></div>`;
+ const pending=S.decisions.filter(d=>d.state==='待处理'); const pendingSug=S.suggestions.filter(s=>s.state==='待审核'); const waitingTasks=S.tasks.filter(t=>['waiting','checking','blocked'].includes(t.status)); const history=S.history||[];
+ return '<div class="sec-title">全局待处理中心</div><div class="sec-desc">跨模块汇总需要用户决策、审核、验收或处理的事项。处理入口仍回到原业务对象，避免产生第二套状态。</div>'+
+ '<div class="grid g3" style="margin-bottom:14px">'+statCard('待决策',pending.length,'AI 提交的决策事项','◇','s-orange')+statCard('待审核建议',pendingSug.length,'组织改进建议','✦','s-purple')+statCard('任务待处理',waitingTasks.length,'等待、验收或阻塞状态','▤','s-blue')+'</div>'+
+ '<div class="card"><div class="card-h"><h3>待决策事项</h3><span class="sub">'+pending.length+' 项</span></div>'+(pending.map(d=>'<div class="list-row"><div class="row-main"><div class="row-t">'+tag(d.type||'待决策','t-wait')+' '+esc(d.title)+'</div><div class="row-s">来源 '+esc(d.src||'')+' · '+esc(d.ask||d.why||'')+'</div><div class="row-s">AI 建议：'+esc(d.advice||'')+'</div></div><div>'+((d.src||'').startsWith('TASK')?'<button class="btn btn-sm" data-act="openTask" data-id="'+esc(d.src)+'">查看任务</button> ':'')+'<button class="btn btn-sm btn-primary" data-act="decide" data-id="'+esc(d.id)+'" data-i="0">确认建议</button> <button class="btn btn-sm" data-act="decide" data-id="'+esc(d.id)+'" data-i="1">拒绝</button></div></div>').join('')||'<div class="empty">暂无待决策事项</div>')+'</div>'+
+ '<div class="card" style="margin-top:14px"><div class="card-h"><h3>待审核改进建议</h3><span class="sub">'+pendingSug.length+' 项</span></div>'+(pendingSug.map(s=>'<div class="list-row" data-act="openSug" data-id="'+esc(s.id)+'"><span class="dot purple"></span><div class="row-main"><div class="row-t">'+esc(s.title)+'</div><div class="row-s">关联资产 '+esc(s.asset||'待关联')+' · '+esc(s.state)+'</div></div><span class="link">查看详情 →</span></div>').join('')||'<div class="empty">暂无待审核建议</div>')+'</div>'+
+ '<div class="card" style="margin-top:14px"><div class="card-h"><h3>等待处理的任务</h3><span class="sub">'+waitingTasks.length+' 项</span></div>'+(waitingTasks.map(t=>'<div class="list-row" data-act="openTask" data-id="'+esc(t.id)+'"><span class="dot orange"></span><div class="row-main"><div class="row-t">'+esc(t.name)+'</div><div class="row-s">'+esc(t.project||'')+' · '+esc(t.owner||'')+' · '+esc((ST[t.status]||['待处理'])[0])+'</div></div></div>').join('')||'<div class="empty">暂无等待处理的任务</div>')+'</div>'+
+ '<div class="card" style="margin-top:14px"><div class="card-h"><h3>历史决策</h3><span class="sub">'+history.length+' 项</span></div><div class="card-b">'+(history.slice(0,10).map(d=>'<div class="list-row"><div class="row-main"><div class="row-t">'+esc(d.title)+'</div><div class="row-s">'+esc(d.state||'已处理')+' · '+esc(d.result||'')+'</div></div></div>').join('')||'<div class="empty">暂无历史记录</div>')+'</div></div>';
 }
 
 /* ============ 视图 3：组织管理 ============ */
@@ -754,7 +730,7 @@ function renderGovernance(){
  return `<div class="sec-title">运行治理与独立性</div><div class="sec-desc">解决「AI 自己改、自己测、自己宣布通过」的问题。</div>
  <div class="notice red"><b>典型风险链</b>：AI 接到开发任务 → 自己改代码 → 自己调用检测工具 → 自己看检测规则 → 自己执行检测 → 告诉用户已通过 → 用户独立复检发现原问题可能被掩盖或检测过程不可信。根因是执行者、测试者、验收者之间缺少独立性。</div>
  <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>三职责必须分离</h3></div><div class="card-b"><div class="grid g3">
-  ${[['开发角色','编写和修改代码，提交开发成果和自测结果','ROLE-DEV-001','t-flow'],['独立测试角色','用独立测试方案检查，不接受开发角色自行宣布的通过','ROLE-TEST-001','t-verified'],['验收角色 / Owner','检查测试证据、验收结果和交付内容，决定是否通过','小陈（Owner）','t-project']].map(x=>`<div class="unit"><div class="unit-head"><b>${x[0]}</b>${tag(x[3]==='t-flow'?'执行者':(x[3]==='t-verified'?'独立验证':'最终决策'),x[3])}</div><div class="unit-meta" style="margin:6px 0">${x[1]}</div><div class="mono">${x[2]}</div></div>`).join('')}
+  ${[['开发角色','编写和修改代码，提交开发成果和自测结果','ROLE-DEV-001','t-flow'],['独立测试角色','用独立测试方案检查，不接受开发角色自行宣布的通过','ROLE-TEST-001','t-verified'],['验收角色 / Owner','检查测试证据、验收结果和交付内容，决定是否通过','演示管理员（Owner）','t-project']].map(x=>`<div class="unit"><div class="unit-head"><b>${x[0]}</b>${tag(x[3]==='t-flow'?'执行者':(x[3]==='t-verified'?'独立验证':'最终决策'),x[3])}</div><div class="unit-meta" style="margin:6px 0">${x[1]}</div><div class="mono">${x[2]}</div></div>`).join('')}
  </div></div></div>
  <div class="card"><div class="card-h"><h3>测试独立性控制机制</h3></div><table><thead><tr><th style="width:180px">控制机制</th><th>目的</th><th style="width:260px">当前状态</th></tr></thead><tbody>
  ${ctrl.map(c=>`<tr><td style="font-weight:600">${c[0]}</td><td>${c[1]}</td><td>${c[2].includes('未隔离')||c[2].includes('规范约束')?`<span class="pill orange">${c[2]}</span>`:`<span class="pill">${c[2]}</span>`}</td></tr>`).join('')}
@@ -804,7 +780,7 @@ function renderAssets(){
    <table><thead><tr><th style="width:130px">资产编号</th><th style="width:220px">名称</th><th style="width:120px">类型 / 版本</th><th style="width:110px">状态</th><th>来源说明</th><th style="width:100px">操作</th></tr></thead><tbody>
    ${list.map(a=>`<tr><td class="mono">${a.id}</td><td style="font-weight:600">${esc(a.name)}</td><td>${tag(ANAME[a.type],'t-plain')} <span class="mono">${a.ver}</span></td><td>${tag(a.status,a.status==='正常使用'||a.status==='正式'?'t-done':'t-wait')}</td><td class="muted">${a.real?'<span class="badge-real">真实文件</span> ':(a.sim?'<span class="pill orange">Demo 模拟</span> ':'<span class="pill">示意</span> ')}${esc(a.note||a.func||'Demo 模拟数据')}</td><td><span class="link" data-act="openAsset" data-id="${a.id}">查看详情 →</span></td></tr>`).join('')}
    </tbody></table></div>
-  <div class="notice info">本公开 Demo 全部为示意内容或 Demo 模拟数据，不含本机 ~/.ai-rules 真实规则原文；Git Commit ID 为模拟状态，不伪装成真实提交。</div>`;
+  <div class="notice info">本公开 Demo 全部为示意内容或 Demo 模拟数据，不含本机 公开演示规则目录 真实规则原文；Git Commit ID 为模拟状态，不伪装成真实提交。</div>`;
  }
 }
 function renderAssetDetail(a){
@@ -964,7 +940,7 @@ function skillRelations(a){
    <table class="perm-table"><thead><tr><th>操作</th>${S.roles.map(r=>`<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
    ${[['读取','read'],['调用','call'],['创建','create'],['修改','modify'],['审核','audit']].map(([n,k])=>`<tr><td style="font-weight:600">${n}</td>${S.roles.map(r=>{const yes=(a.perms[k]||[]).includes(r.id);return `<td class="${yes?'allow':'deny'}">${yes?'允许':'禁止'}</td>`}).join('')}</tr>`).join('')}
    </tbody></table>
-   <div class="card-b"><div class="notice info">Owner（小陈）拥有创建 / 修改 / 审核权；角色权限按读取、调用、创建、修改、审核分别配置。</div>
+   <div class="card-b"><div class="notice info">Owner（演示管理员）拥有创建 / 修改 / 审核权；角色权限按读取、调用、创建、修改、审核分别配置。</div>
    <div class="notice warn" style="margin-bottom:0">区分「角色具备能力」「拥有资产访问权限」「拥有操作权限」。不能因为角色具备使用某 Skill 的能力，就默认它有权修改该 Skill。当前仅为治理规则展示，底层未接入强制权限隔离。</div></div></div>
  </div>`;
 }
@@ -1192,11 +1168,11 @@ function commitAsset(why){
  const a=findAsset(S.assetId), old=a.ver, m=/V?(\d+)\.(\d+)/.exec(old), nv='V'+m[1]+'.'+(Number(m[2])+1);
  a.content=S.editDraft;a.ver=nv;a.status=a.type==='Skill'?'正式':'正常使用';
  const id=(a.type==='Skill'?'sim-':'')+Math.random().toString(16).slice(2,9);
- S.commits.unshift({id,asset:a.id,from:old,to:nv,who:'小陈',time:'今天 '+new Date().toTimeString().slice(0,5),why:why||'人工修订',task:'—',approver:'小陈',sim:a.type==='Skill'});
- S.system.change.unshift([id,a.id,old+' → '+nv,why||'人工修订','小陈']);
+ S.commits.unshift({id,asset:a.id,from:old,to:nv,who:'演示管理员',time:'今天 '+new Date().toTimeString().slice(0,5),why:why||'人工修订',task:'—',approver:'演示管理员',sim:a.type==='Skill'});
+ S.system.change.unshift([id,a.id,old+' → '+nv,why||'人工修订','演示管理员']);
  if(a.type==='Skill'){
   a.updated='今天';
-  a.versions.unshift({ver:nv,time:'今天',who:'小陈',why:why||'人工修订',summary:'用户批准后更新正式版本（Demo 模拟）',task:'—',commit:id});
+  a.versions.unshift({ver:nv,time:'今天',who:'演示管理员',why:why||'人工修订',summary:'用户批准后更新正式版本（Demo 模拟）',task:'—',commit:id});
   S.toast=`已批准 ${a.id} 更新至 ${nv}；Git 提交为 Demo 模拟记录，未写入真实仓库。`;
  }
  S.editDraft='';S.aiDraft=null;S.diffMode=false;S.editMode=false;
@@ -1281,7 +1257,7 @@ document.addEventListener('click',e=>{
    const st=src.includes('AI')||src.includes('外部')?'待审核':'正式';
    const a={id,type:'Skill',name,ver:st==='正式'?'V1.0':'V0.1-draft',status:st,
     func:$('#skFunc').value||'待补充功能说明',scene:$('#skScene').value||'待补充适用场景',
-    source:src,scope:st==='正式'?'组织级':'组织级（待审核）',creator:src.includes('AI')?'AI 创建':(src.includes('外部')?'外部导入':'小陈'),
+    source:src,scope:st==='正式'?'组织级':'组织级（待审核）',creator:src.includes('AI')?'AI 创建':(src.includes('外部')?'外部导入':'演示管理员'),
     created:'今天',updated:'今天',lastCall:'—',calls:0,recent30:0,tasks:0,success:'暂无调用',
     risk:st==='待审核'?'AI / 外部来源默认待审核，需人工核查':'无',
     relations:{roles:[],workflows:[],tasks:[],components:[],project:'—'},
@@ -1297,7 +1273,7 @@ document.addEventListener('click',e=>{
   case 'skillRestore':{const a=findAsset(id),v=(a.versions||[]).find(x=>x.ver===el.dataset.ver);
    a.content=v?.snapshot||a.content+'\n\n> ['+v?.ver+' 历史版本内容 · Demo 模拟] '+v?.summary;
    const nv='V'+Number(a.ver.replace(/[^\d.]/g,'').split('.')[0])+'.'+(Number(a.ver.replace(/[^\d.]/g,'').split('.')[1]||0)+1);
-   a.versions.unshift({ver:nv,time:'今天',who:'小陈',why:'恢复历史版本 '+v?.ver,summary:'模拟恢复，Git 提交未写入',task:'—',commit:'sim-restore'});
+   a.versions.unshift({ver:nv,time:'今天',who:'演示管理员',why:'恢复历史版本 '+v?.ver,summary:'模拟恢复，Git 提交未写入',task:'—',commit:'sim-restore'});
    a.ver=nv;a.updated='今天';S.modal=null;S.toast=`已模拟恢复到 ${v?.ver}，生成 ${nv}（Demo 模拟）。`;render();break;}
  }
 });
@@ -1308,6 +1284,25 @@ function stopDemoSilent(){if(S.demo.on){if(S.demo.timer)clearInterval(S.demo.tim
 function _tabKey(k){return {home:'decTab',tasks:'taskTab',org:'orgTab',assets:'assetTab',suggestions:'sugTab',system:'sysTab',decisions:'decTab'}[k]||'decTab';}
 
 render();
+</script>
+
+<script>
+(function(){
+ function closeQuick(){const old=document.getElementById('quickLayer');if(old)old.remove();}
+ function openQuick(kind,id){
+  closeQuick();let item=null,title='',rows=[];
+  if(kind==='task'){item=findTask(id);if(!item)return;title=item.name;rows=[['任务 ID',item.id],['所属项目',item.project||'—'],['状态',(ST[item.status]||['未知'])[0]],['负责人',item.owner||'—'],['执行方式',item.mode==='flow'?'指定工作流':'AI 自主执行'],['子任务',(item.children||[]).length+' 项'],['关联资产',(item.usages||[]).length+' 项']];}
+  if(kind==='role'){item=findRole(id);if(!item)return;title=item.name;rows=[['角色 ID',item.id],['职责',item.duty||'—'],['状态',item.status||'—'],['能力',(item.abilities||[]).join('、')||'未配置']];}
+  if(kind==='asset'){item=findAsset(id);if(!item)return;title=item.name;rows=[['资产 ID',item.id],['类型',item.type||'—'],['版本',item.ver||'—'],['状态',item.status||'—'],['功能',item.func||item.scene||'—'],['使用证据',item.calls?'累计记录 '+item.calls+' 次；需以执行日志核验':'当前无可展示的实际调用记录']];}
+  if(kind==='suggestion'){item=findSug(id);if(!item)return;title=item.title;rows=[['建议 ID',item.id],['状态',item.state||'—'],['关联资产',item.asset||'—'],['问题',item.problem||'—'],['建议修改',item.change||'—']];}
+  const layer=document.createElement('div');layer.id='quickLayer';layer.className='quick-mask';
+  layer.innerHTML='<aside class="quick-drawer"><div class="quick-head"><strong>'+esc(title)+'</strong><button class="btn btn-sm" data-qclose>关闭</button></div><div class="quick-body"><div class="notice info">快速查看 · 摘要信息。复杂配置、执行证据和版本管理请进入完整详情。</div><div class="quick-kv">'+rows.map(r=>'<div class="k">'+esc(r[0])+'</div><div>'+esc(r[1])+'</div>').join('')+'</div></div><div class="quick-foot"><button class="btn btn-primary" data-qfull>查看完整详情 →</button></div></aside>';
+  document.body.appendChild(layer);
+  layer.addEventListener('click',function(e){if(e.target===layer||e.target.closest('[data-qclose]')){closeQuick();return;}if(e.target.closest('[data-qfull]')){closeQuick();if(kind==='task'){S.view='tasks';S.taskId=id;S.taskTab='overview';}if(kind==='role'){S.view='org';S.roleId=id;S.orgTab='roles';}if(kind==='asset'){S.view='assets';S.assetId=id;S.assetTab='content';}if(kind==='suggestion'){S.view='suggestions';S.sugId=id;S.sugTab='all';}render();}});
+ }
+ document.addEventListener('click',function(e){const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;const kinds={openTask:'task',openRole:'role',openAsset:'asset',openSug:'suggestion'};if(kinds[a]){e.preventDefault();e.stopImmediatePropagation();openQuick(kinds[a],id);}},true);
+ const search=document.getElementById('globalSearch');if(search)search.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const q=search.value.trim().toLowerCase();if(!q)return;const pools=[['task',S.tasks||[],x=>[x.name,x.id,x.project]],['role',S.roles||[],x=>[x.name,x.id,x.duty]],['asset',S.assets||[],x=>[x.name,x.id,x.type]],['suggestion',S.suggestions||[],x=>[x.title,x.id,x.asset]]];for(const p of pools){const hit=p[1].find(x=>p[2](x).join(' ').toLowerCase().includes(q));if(hit){openQuick(p[0],hit.id);return;}}alert('没有找到匹配的项目、任务、角色、资产或建议。');});
+})();
 </script>
 </body>
 </html>
