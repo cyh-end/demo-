@@ -382,7 +382,12 @@ function buildRoles(){
    forbid:['修改开发代码','修改正式测试标准'],
    perms:{read_std:'allow',read_dev:'allow',mod_tmp:'deny',mod_formal:'deny',mod_role:'deny',publish:'deny',self_accept:'allow'},
    verify:'有权出具独立测试结论；最终验收仍由 Owner 决定',
-   assets:3,tasks:4,risk:'低：与开发职责分离；但当前环境未实现测试环境隔离'}
+   assets:3,tasks:4,risk:'低：与开发职责分离；但当前环境未实现测试环境隔离'},
+  {id:'ROLE-IMPROVE-001',name:'组织改进分析师',ver:'v1.0',status:'规划中',
+   duty:'定期汇总任务复盘、测评失败、运行异常与用户反馈，形成有证据的改进建议；不自行批准或发布正式资产。',
+   abilities:['任务复盘','失败模式归纳','改进建议分析','效果跟踪'],read:['任务记录','测评结果','运行事件摘要','正式资产（只读）'],call:['分析与报告能力'],forbid:['直接修改正式资产','批准自身提出的建议','修改权限策略'],
+   perms:{read_std:'allow',read_dev:'allow',mod_tmp:'allow',mod_formal:'deny',mod_role:'deny',publish:'deny',self_accept:'deny'},
+   verify:'只负责提出和跟踪改进建议；采纳决策由 Owner 做，实施后由独立测试角色验证',assets:0,tasks:0,risk:'只读分析；当前未接入定时调度'}
  ];
 }
 const PERM_ROWS = [
@@ -913,7 +918,11 @@ function skillVersions(a){
 function renderSuggestions(){
  if(!S.sugId){
   const list=S.suggestions.filter(s=>S.sugTab==='all'||s.state===S.sugTab);
-  return `<div class="sec-title">改进建议</div><div class="sec-desc">AI 从具体任务中提出组织资产或运行机制优化建议。与决策中心分开：这里管组织优化，不管当前任务拍板。</div>
+  return `<div class="sec-title">改进建议</div><div class="sec-desc">建议来源于任务复盘、独立测评、运行异常和用户反馈；分析角色负责归纳，Owner 决定是否采纳。</div>
+  <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>周期性组织复盘</h3><span class="sp"></span><span class="pill orange">第一阶段手动触发</span></div><div class="card-b">
+   <div class="kv"><div class="k">负责角色</div><div><span class="link" data-act="openRole" data-id="ROLE-IMPROVE-001">组织改进分析师</span>（规划角色）</div><div class="k">复盘范围</div><div>近期任务完成与返工、测评失败、阻塞与异常、用户反馈、资产问题。</div><div class="k">输出</div><div>形成带来源证据的改进建议，进入下方待审核列表；不直接修改正式资产。</div><div class="k">频率</div><div>建议每周一次；稳定后再增加自动定时触发。</div></div>
+   <div style="margin-top:12px"><button class="btn btn-primary" data-act="startReviewTask">创建一次组织复盘任务</button></div>
+  </div></div>
   <div class="card"><div class="tabs">
    ${[['pending','待审核'],['已采纳','已采纳'],['要求补充','要求补充'],['all','全部']].map(([k,n])=>`<button class="tab ${S.sugTab===k?'active':''}" data-act="sugTab" data-k="${k}">${n} <span class="cnt">${k==='all'?S.suggestions.length:S.suggestions.filter(s=>s.state===k).length}</span></button>`).join('')}
   </div><div class="card-b">
@@ -942,6 +951,7 @@ function renderSystem(){
  <div class="card-b">${({model:()=>sysTable('模型选择、能力、调用策略'),test:()=>sysTest(),perm:()=>sysPerm(),change:()=>sysChange()})[S.sysTab]()}</div></div>`;
 }
 function sysTable(desc){
+ if(S.sysTab==='model') return `<div class="notice info">模型配置不是在浏览器填入 API Key 就自动可调用。私有运行环境需要配置 Provider、API Base URL（如需）、模型 ID，并把 API Key 安全存入服务端密钥存储；Role / Workflow 只引用模型配置 ID。项目目录交接不依赖 API；API 通道按任务启用并单独计费。公开 Demo 不收集密钥，也不执行真实模型调用。</div><table><thead><tr><th>配置项</th><th>需要配置的内容</th><th>当前 Demo 状态</th></tr></thead><tbody><tr><td>模型服务商</td><td>Provider / 服务商标识</td><td>仅展示</td></tr><tr><td>API Base URL</td><td>服务商接口地址（按 Provider 要求）</td><td>仅展示</td></tr><tr><td>模型名称 / ID</td><td>实际调用使用的 model_id</td><td>仅展示</td></tr><tr><td>API Key</td><td>写入服务端密钥存储；前端只显示是否已配置</td><td><span class="pill red">公开 Demo 禁止填写</span></td></tr><tr><td>连通性测试</td><td>验证密钥、模型 ID、权限和接口可用性</td><td>尚未接入</td></tr><tr><td>调用策略</td><td>按任务选择 API 通道；项目目录交接仍可独立运行</td><td>方案已定义</td></tr></tbody></table>`;
  return `<div class="notice info">${desc}</div><table><thead><tr><th style="width:260px">项目</th><th style="width:120px">版本 / 策略</th><th>说明</th><th style="width:220px">能力标注</th></tr></thead><tbody>
  ${S.system[S.sysTab].map(r=>`<tr><td style="font-weight:600">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td>${esc(r[2])}</td><td><span class="pill orange">${esc(r[3])}</span></td></tr>`).join('')}</tbody></table>`;
 }
@@ -1161,6 +1171,7 @@ document.addEventListener('click',e=>{
   case 'newSug':S.modal={type:'newSug',src:id,title:'从任务 '+id+' 创建改进建议',
    pro:'在 '+id+' 执行过程中发现：',chg:'建议优化关联资产'};renderModal();break;
   case 'createSug':createSug(el.dataset.src);break;
+  case 'startReviewTask':{const rid='TASK-REVIEW-'+String(Date.now()).slice(-5);S.tasks.unshift({id:rid,name:'每周组织运行复盘',kind:'独立任务',project:'AI Organization OS',status:'unassigned',prog:0,owner:'待分配',assignee:'',executionChannel:'workspace',roles:['ROLE-IMPROVE-001'],mode:'manual',workflow:null,goal:'复盘近期任务、测评结果、运行异常和用户反馈，形成有证据的改进建议；不得直接修改正式资产。',updated:'刚刚',children:[],parent:null,units:[],usages:[],report:'待分派给组织改进分析师执行。',adjust:'无',deliver:[],testNote:'建议由 Owner 审核改进建议；实施后交独立测试角色验证'});S.view='tasks';S.taskId=rid;S.taskTab='plan';render();break;}
   case 'assignTask':S.modal={type:'assignTask',id,title:'分派任务 · '+id};renderModal();break;
   case 'confirmAssign':{const t=findTask(id),target=$('#asTarget').value,path=$('#asPath').value.trim(),note=$('#asNote').value.trim();t.assignee=target;t.owner=target;t.executionPath=path;t.assignmentNote=note;t.executionChannel=target.includes('API')?'api':'workspace';t.status='assigned';t.updated='刚刚';t.report='已由用户分派给 '+target+'；等待执行方接手并回报。';S.modal=null;S.toast='已记录分派对象。Demo 不会实际启动外部 AI 或 API 调用。';render();break;}
   case 'closeModal':S.modal=null;renderModal();break;
