@@ -335,6 +335,8 @@ function buildAssets(){
   T('ROLE-ORG-001','Role','全局协作主入口','V1.6','正常使用',realContent('AGENTS','# 全局入口\n示意内容'),null,'示意 · 公开 Demo 内容'),
   T('ROLE-DEV-001','Role','开发工程师','V1.2','正常使用','# ROLE-DEV-001 开发工程师 · v1.2\n\n## 角色定位\n负责授权范围内的软件开发工作。\n\n## 核心职责\n1. 分析需求与现有代码结构。\n2. 制定开发方案并在授权范围内实施。\n3. 编写单元测试与开发自测。\n4. 提交交付与测试材料。\n\n## 工作约束\n未经授权不得修改正式组织资产；不得自行批准最终验收。\n\n> Demo 示意内容，用于展示角色资产原文结构。',null,'Demo 示意 · 角色定义原文'),
   T('ROLE-TEST-001','Role','独立测试角色','V1.0','正常使用','# ROLE-TEST-001 独立测试角色 · v1.0\n\n## 角色定位\n独立于开发角色，使用独立测试方案验证交付物。\n\n## 核心职责\n1. 依据锁定的测试用例版本执行测试。\n2. 不接受开发角色自行宣布的通过结果。\n3. 输出测试结果与证据文件。\n\n> Demo 示意内容。',null,'Demo 示意 · 独立验证角色'),
+  T('ROLE-COORD-001','Role','任务协调者','V1.0','正常使用','# ROLE-COORD-001 任务协调者\n\n## 职责\n接收任务、识别复杂度、匹配角色、检查权限与负载、触发认领；根据交付物与风险生成独立测评任务。\n\n## 边界\n不替代 CTO 做技术拆解，不代替测试角色执行测试，不做 Owner 最终验收。',null,'组织治理角色资产'),
+  T('ROLE-CTO-001','Role','CTO / 技术负责人','V1.0','正常使用','# ROLE-CTO-001 CTO / 技术负责人\n\n## 职责\n复杂技术主任务拆解，明确模块边界、依赖、并行关系、风险和验收标准。\n\n## 边界\n不负责日常任务队列认领，不替代开发角色实施，不批准自己的最终验收。',null,'组织治理角色资产'),
   T('STD-001','Standard','回答风格与反馈格式','V2.2','正常使用',realContent('rules/回答风格与反馈格式.md'),null,'示意 · 公开 Demo 内容'),
   T('STD-002','Standard','交付回执规则','V1.0','正常使用',realContent('rules/交付回执规则.md'),null,'示意 · 公开 Demo 内容'),
   T('STD-003','Standard','任务失败重试规则','V1.0','正常使用',realContent('rules/任务失败重试规则.md'),null,'示意 · 公开 Demo 内容'),
@@ -356,7 +358,9 @@ function buildAssets(){
 
 function buildRoles(){
  return [
-  {id:'ROLE-DEV-001',name:'开发工程师',ver:'v1.2',status:'已启用',
+  {id:'ROLE-COORD-001',name:'任务协调者',category:'治理管理',ver:'v1.0',status:'已启用',duty:'负责接收任务、判断复杂度、扫描待认领队列、匹配执行角色、检查权限与负载，并为交付物自动创建独立测评任务；不替代 CTO 做技术拆解，也不亲自执行所有业务任务。',abilities:['任务分类与复杂度判断','角色能力匹配','自动认领与分派协调','依赖与负载检查','测评任务生成','状态与审计记录'],read:['任务与项目','角色定义与能力标签','权限策略','Workflow / Task 模板','测评标准'],call:['任务协调 Workflow','角色匹配组件','测试分派组件'],forbid:['绕过角色权限强行分派','修改开发交付物','批准最终验收'],perms:{read_std:'allow',read_dev:'allow',dashboard_read:'allow',dashboard_edit:'allow',project_manage:'allow',plan_manage:'allow',task_claim:'allow',task_decompose:'cond',asset_call:'allow',model_call:'cond',org_manage:'deny',external_action:'deny',audit_read:'allow'},verify:'协调任务流转与测评分派；不代替 CTO 做技术拆解，不代替测试角色执行测试，不做 Owner 最终验收',assets:2,tasks:0,risk:'治理角色；需要调度 Runner 与原子认领机制支持'},
+  {id:'ROLE-CTO-001',name:'CTO / 技术负责人',category:'治理管理',ver:'v1.0',status:'已启用',duty:'负责复杂技术主任务的技术判断与拆解，明确模块边界、接口、依赖、并行关系、风险和验收标准；不负责日常队列认领，也不替代开发工程师实现全部子任务。',abilities:['技术架构判断','技术任务拆解','模块边界设计','依赖与集成分析','技术风险识别','技术方案审查'],read:['项目技术文档','代码与系统结构','公共规范','相关资产与任务'],call:['架构分析能力','代码分析组件','技术方案模板'],forbid:['未经授权发布生产版本','批准自己拆解任务的最终验收','绕过 Owner 扩大业务范围'],perms:{read_std:'allow',read_dev:'allow',dashboard_read:'allow',dashboard_edit:'cond',project_manage:'cond',plan_manage:'allow',task_claim:'cond',task_decompose:'allow',asset_call:'allow',model_call:'allow',org_manage:'deny',external_action:'deny',audit_read:'allow'},verify:'输出技术拆解方案与子任务契约；实施由执行角色认领，质量由独立测试角色验证',assets:2,tasks:0,risk:'治理 / 技术决策角色；高影响架构变更仍需 Owner 决策'},
+  {id:'ROLE-DEV-001',name:'开发工程师',category:'业务执行',ver:'v1.2',status:'已启用',
    duty:'负责获得授权的代码开发、功能实现和开发文档更新。',
    abilities:['代码编写与修改','项目结构分析','单元测试编写','缺陷修复','代码审查（能力，不含自审权限）'],
    read:['公共规范','指定项目文档','技术知识'],
@@ -391,9 +395,7 @@ function buildRoles(){
  ];
 }
 const PERM_ROWS = [
- ['读取公共规范','read_std'],['读取开发资产','read_dev'],['修改临时文件','mod_tmp'],
- ['修改正式资产','mod_formal'],['修改正式角色定义','mod_role'],['直接发布生产版本','publish'],['独立验收开发成果','self_accept'],
- ['认领 / 执行任务','task_claim'],['拆解技术主任务','task_decompose'],['调用 Skill / Component','asset_call'],['调用模型服务','model_call'],['管理组织与角色权限','org_manage'],['执行外部高影响操作','external_action'],['查看审计与运行记录','audit_read']
+ ['读取公共规范','read_std'],['读取开发资产','read_dev'],['修改临时文件','mod_tmp'],['修改正式资产','mod_formal'],['修改正式角色定义','mod_role'],['直接发布生产版本','publish'],['独立验收开发成果','self_accept'],['查看开发看板与任务状态','dashboard_read'],['修改开发看板与任务视图','dashboard_edit'],['管理项目与工作区','project_manage'],['管理任务执行计划','plan_manage'],['认领 / 执行任务','task_claim'],['拆解技术主任务','task_decompose'],['调用 Skill / Component','asset_call'],['调用模型服务','model_call'],['管理组织与角色权限','org_manage'],['执行外部高影响操作','external_action'],['查看审计与运行记录','audit_read']
 ];
 
 function initialState(){
