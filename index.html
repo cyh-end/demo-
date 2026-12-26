@@ -576,11 +576,16 @@ function renderHome(){
 }
 
 /* ============ 视图 2：项目与任务 ============ */
+function renderUnassignedQueue(){
+ const q=S.tasks.filter(t=>t.status==='unassigned');
+ return `<div class='card' style='margin-bottom:14px'><div class='card-h'><h3>待分配队列</h3><span class='sub'>${q.length} 项 · 由你选择执行方</span></div>${q.map(t=>`<div class='list-row' data-act='openTask' data-id='${t.id}'><div class='row-main'><div class='row-t'>${esc(t.name)} ${tag('待分配','t-wait')}</div><div class='row-s'>${esc(t.project||'待确认项目')} · ${t.executionChannel==='api'?'API 执行（按需）':'项目目录交接（默认）'}</div></div><button class='btn btn-sm btn-primary' data-act='assignTask' data-id='${t.id}'>分派</button></div>`).join('')||'<div class="empty">当前没有待分配任务</div>'}</div>`;
+}
 function renderTasks(){
  if(!S.taskId){
   const roots=S.tasks.filter(t=>!t.parent); const projects=[...new Set(S.tasks.map(t=>t.project).filter(Boolean))]; const projectCards='<div class="grid g3" style="margin-bottom:14px">'+projects.map(p=>'<div class="card"><div class="card-b"><div class="row-t">'+esc(p)+'</div><div class="row-s">'+S.tasks.filter(t=>t.project===p).length+' 个关联任务</div></div></div>').join('')+'</div>';
   return `<div class="sec-title">项目与任务</div><div class="sec-desc">支持独立任务与父子任务；任务内部是执行单元（工作节点，不是角色或工具节点）。</div>
-  <div class="card"><div class="card-h"><h3>任务列表</h3><span class="sub">共 ${S.tasks.length} 个 · 父子关系按实际需要建立</span></div>
+  ${renderUnassignedQueue()}
+  <div class="card"><div class="card-h"><h3>全部任务</h3><span class="sub">共 ${S.tasks.length} 个 · 父子关系按实际需要建立</span></div>
    ${S.tasks.map(t=>`<div class="task-line" data-act="openTask" data-id="${t.id}">
     <div class="task-top">${tag(t.id,'t-plain')}<span class="task-title">${esc(t.name)}</span>${tag(t.kind,t.kind==='父任务'?'t-project':(t.kind==='子任务'?'t-flow':'t-solo'))}${tag(ST[t.status][0],ST[t.status][1])}${tag(t.mode==='flow'?'指定工作流':'AI 自主执行',t.mode==='flow'?'t-flow':'t-plain')}</div>
     <div class="task-meta">${esc(t.project||'待确认项目')} · 执行方 ${esc(t.assignee||t.owner||'待分配')} · ${t.executionChannel==='api'?'API 执行':(t.executionChannel==='workspace'?'项目目录交接':(t.mode==='flow'?esc(t.workflow):'未指定执行方式'))} · 更新 ${t.updated}</div>
@@ -599,7 +604,9 @@ function taskOverview(t){
  return `<div class="grid g21">
   <div class="card"><div class="card-h"><h3>任务概况</h3></div><div class="card-b">
    <div class="kv"><div class="k">任务目标</div><div>${esc(t.goal)}</div>
-    <div class="k">执行方式</div><div>${t.mode==='flow'?`指定工作流 ${esc(t.workflow)} · 重点透明展示`:'AI 自主执行 · 轻量展示，不展开内部探索细节'}</div>
+    <div class="k">执行通道</div><div>${t.executionChannel==='api'?'API 执行（按需启用）':(t.executionChannel==='workspace'?'项目目录交接（由用户分派外部 AI）':'尚未指定')}</div>
+    <div class="k">执行方</div><div>${esc(t.assignee||t.owner||'待分配')}</div>
+    <div class="k">执行方式</div><div>${t.status==='unassigned'?'尚未分派；当前不会自动启动':(t.mode==='flow'?`指定工作流 ${esc(t.workflow)} · 重点透明展示`:'按任务要求执行')}</div>
     <div class="k">负责人 / 角色</div><div>${esc(t.owner)}${t.roles.length?' · '+t.roles.map(r=>`<span class="link" data-act="openRole" data-id="${r}">${esc(findRole(r)?.name||r)}</span>`).join('、'):''}</div>
     <div class="k">所属项目</div><div>${esc(t.project)}</div>
     <div class="k">最近更新</div><div>${t.updated}</div>
@@ -613,7 +620,7 @@ function taskOverview(t){
  </div>`;
 }
 function taskPlan(t){
- if(t.status==='unassigned') return '<div class="card"><div class="card-h"><h3>待分配 · 尚未启动执行</h3></div><div class="card-b"><div class="notice info">你可以把任务交给豆包工作或其他 AI，让执行方进入指定项目目录读取任务说明、修改文件并提交结果；也可以按需选择 API 执行通道。两种通道共用同一任务记录，不互相依赖。</div><div class="kv"><div class="k">当前执行通道</div><div>'+(t.executionChannel==='api'?'API 执行（按需）':'项目目录交接（默认）')+'</div><div class="k">下一步</div><div>由你选择执行方并分派。执行方接手后再形成具体执行计划；当前不会自动启动，也不会自动产生 API 费用。</div></div><div style="margin-top:12px"><button class="btn btn-primary" data-act="assignTask" data-id="'+t.id+'">分派任务</button></div></div></div>';
+ if(t.status==='unassigned'||t.status==='assigned') return '<div class="card"><div class="card-h"><h3>'+(t.status==='unassigned'?'待分配 · 尚未启动执行':'已分派 · 等待执行方接手')+'</h3></div><div class="card-b"><div class="notice info">你可以把任务交给豆包工作或其他 AI，让执行方进入指定项目目录读取任务说明、修改文件并提交结果；也可以按需选择 API 执行通道。两种通道共用同一任务记录，不互相依赖。</div><div class="kv"><div class="k">当前执行通道</div><div>'+(t.executionChannel==='api'?'API 执行（按需）':'项目目录交接（默认）')+'</div><div class="k">执行方</div><div>'+(t.assignee||'待分配')+'</div><div class="k">工作位置</div><div>'+(t.executionPath||'待填写 / 由执行方定位项目目录')+'</div><div class="k">下一步</div><div>'+(t.status==='unassigned'?'由你选择执行方并分派。':'将任务交给已选执行方，让它读取任务说明并开始处理。')+' 执行方接手后再形成具体执行计划；当前不会由本页面自动启动 API 调用。</div></div>'+(t.status==='unassigned'?'<div style="margin-top:12px"><button class="btn btn-primary" data-act="assignTask" data-id="'+t.id+'">分派任务</button></div>':'')+'</div></div>';
  if(t.mode==='auto'){
   return `<div class="mode-banner b"><b>模式 B · AI 自主执行</b><span>仅展示简要执行总结和交付结果，默认不展开内部探索动作与数据处理过程。</span></div>
   <div class="card"><div class="card-h"><h3>简要执行总结</h3></div><div class="card-b"><div class="kv">
